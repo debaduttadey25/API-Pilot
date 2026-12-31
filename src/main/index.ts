@@ -1,6 +1,8 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import { join } from 'node:path'
 import { registerAppIpc } from './ipc/app.ipc'
+import { registerRequestIpc } from './ipc/request.ipc'
+import { registerResponseIpc } from './ipc/response.ipc'
 import { handleAppProtocol, registerAppScheme } from './protocol'
 import { hardenSession, installSecurityGuards } from './security/guards'
 import { isTrustedUrl } from './security/policy'
@@ -31,7 +33,10 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null)
     hardenSession(devServerUrl)
     handleAppProtocol(join(__dirname, '../renderer'))
-    registerAppIpc((url) => isTrustedUrl(url, devServerUrl))
+    const isTrustedSender = (url: string): boolean => isTrustedUrl(url, devServerUrl)
+    registerAppIpc(isTrustedSender)
+    const requests = registerRequestIpc(isTrustedSender)
+    registerResponseIpc(isTrustedSender, requests.received)
     createMainWindow(devServerUrl)
 
     app.on('activate', () => {

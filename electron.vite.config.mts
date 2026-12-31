@@ -7,7 +7,15 @@ const alias = { '@shared': resolve('src/shared') }
 
 export default defineConfig({
   main: {
-    resolve: { alias }
+    resolve: { alias },
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/main/index.ts'),
+          'script-worker': resolve('src/main/scripting/worker.ts')
+        }
+      }
+    }
   },
   preload: {
     resolve: { alias }

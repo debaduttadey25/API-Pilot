@@ -1,0 +1,95 @@
+import { Columns2, Link, PanelLeft, RotateCcw, Search, SendHorizontal, Settings, X, type LucideIcon } from 'lucide-react'
+import { useRequestStore } from '@/stores/request.store'
+import { useUiStore } from '@/stores/ui.store'
+import { openResponseSearch } from './editor'
+import { URL_INPUT_ID } from './layout'
+import { SECTIONS } from './sections'
+import type { Shortcut } from './shortcuts'
+
+export interface Command {
+  id: string
+  label: string
+  icon: LucideIcon
+  shortcut?: Shortcut
+  run: () => void
+  /** Shortcut only: the palette would take focus back after running it. */
+  hidden?: boolean
+  /** Inside a code editor the keys keep their editor meaning. */
+  yieldsToEditor?: boolean
+}
+
+const ui = () => useUiStore.getState()
+
+/** One registry drives both the command palette and the keyboard shortcuts. */
+export const COMMANDS: readonly Command[] = [
+  {
+    id: 'send-request',
+    label: 'Send request',
+    icon: SendHorizontal,
+    shortcut: { key: 'Enter' },
+    run: () => void useRequestStore.getState().send()
+  },
+  {
+    id: 'cancel-request',
+    label: 'Cancel request',
+    icon: X,
+    run: () => void useRequestStore.getState().cancel()
+  },
+  {
+    id: 'search-response',
+    label: 'Search in response',
+    icon: Search,
+    shortcut: { key: 'f' },
+    hidden: true,
+    yieldsToEditor: true,
+    run: () => {
+      if (openResponseSearch()) return
+      ui().setResponseTab('pretty')
+      requestAnimationFrame(() => openResponseSearch())
+    }
+  },
+  {
+    id: 'focus-url',
+    label: 'Focus URL',
+    icon: Link,
+    shortcut: { key: 'l' },
+    hidden: true,
+    run: () => {
+      const input = document.getElementById(URL_INPUT_ID) as HTMLInputElement | null
+      input?.focus()
+      input?.select()
+    }
+  },
+  ...SECTIONS.map(
+    (section): Command => ({
+      id: `show-${section.id}`,
+      label: `Show ${section.label}`,
+      icon: section.icon,
+      shortcut: section.id === 'history' ? { key: 'h' } : undefined,
+      run: () => ui().showSection(section.id)
+    })
+  ),
+  {
+    id: 'toggle-sidebar',
+    label: 'Toggle sidebar',
+    icon: PanelLeft,
+    shortcut: { key: 'b' },
+    run: () => ui().toggleSidebar()
+  },
+  {
+    id: 'toggle-split',
+    label: 'Toggle request/response split direction',
+    icon: Columns2,
+    run: () => ui().toggleSplit()
+  },
+  { id: 'reset-layout', label: 'Reset layout', icon: RotateCcw, run: () => ui().resetLayout() },
+  {
+    id: 'open-settings',
+    label: 'Open settings',
+    icon: Settings,
+    shortcut: { key: ',' },
+    run: () => ui().setDialog('settings')
+  }
+]
+
+export const SEARCH_SHORTCUT: Shortcut = { key: 'k' }

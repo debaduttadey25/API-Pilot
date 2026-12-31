@@ -1,13 +1,17 @@
-import { TitleBar } from '@/components/layout/TitleBar'
-import { StartupPage } from '@/pages/StartupPage'
+import { AppShell } from '@/components/layout/AppShell'
+import { CommandPalette } from '@/components/search/CommandPalette'
+import { SettingsDialog } from '@/components/settings/SettingsDialog'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts'
 
 export default function App() {
+  useGlobalShortcuts()
+
   return (
-    <div className="flex h-screen flex-col">
-      <TitleBar />
-      <main className="min-h-0 flex-1 overflow-auto">
-        <StartupPage />
-      </main>
-    </div>
+    <TooltipProvider delayDuration={400}>
+      <AppShell />
+      <CommandPalette />
+      <SettingsDialog />
+    </TooltipProvider>
   )
 }

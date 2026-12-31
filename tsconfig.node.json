@@ -1,9 +1,9 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM"],
     "types": ["node", "electron-vite/node"],
     "paths": { "@shared/*": ["./src/shared/*"] }
   },
-  "include": ["src/main", "src/preload", "src/shared", "tests", "*.config.ts", "*.config.mts"]
+  "include": ["src/main", "src/preload", "src/shared", "src/renderer/src/lib/shortcuts.ts", "src/renderer/src/lib/url.ts", "src/renderer/src/lib/request.ts", "src/renderer/src/lib/cookies.ts", "src/renderer/src/lib/prettyJson.ts", "tests", "*.config.ts", "*.config.mts"]
 }

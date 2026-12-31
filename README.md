@@ -19,12 +19,52 @@ See [docs/architecture.md](docs/architecture.md).
 ## Phases
 
 - [x] 1. Project setup and Electron configuration
-- [ ] 2. Layout and navigation
-- [ ] 3. HTTP request builder
-- [ ] 4. Response viewer
+- [x] 2. Layout and navigation
+- [x] 3. HTTP request builder
+- [x] 4. Response viewer
 - [ ] 5. SQLite persistence and collections
 - [ ] 6. Environments and authorization
 - [ ] 7. History
 - [ ] 8. Import and export
 - [ ] 9. Testing, optimisation, security
 - [ ] 10. Windows installer
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+K | Search commands |
+| Ctrl+B | Show or hide the sidebar |
+| Ctrl+H | Open history |
+| Ctrl+, | Settings |
+| Ctrl+Enter | Send request |
+| Ctrl+L | Focus the URL |
+| Ctrl+F | Search in the response (or in the editor you are typing in) |
+
+## Scripts
+
+Pre-request and test scripts run in an isolated JavaScript engine with no access to Node,
+files or the network. Each is stopped after 2 seconds. Async code is not supported.
+
+```js
+// Pre-request
+pm.request.headers.set('X-Request-Time', Date.now())
+
+// Tests
+pm.test('status is 200', () => pm.expect(pm.response.code).to.equal(200))
+pm.test('has an id', () => pm.expect(pm.response.json()).to.have.property('id'))
+```
+
+`pm.request` has `method`, `url`, `body` and `headers` (`get`, `has`, `set`, `remove`).
+`pm.response` has `code`, `status`, `responseTime`, `headers`, `text()` and `json()`.
+This is a subset of Postman's API.
+
+## Current limits
+
+- Requests are not saved yet: closing the app clears the editor (Phase 5).
+- `{{variables}}` are not substituted yet (Phase 6).
+- Response bodies are cut off at 10 MB (download saves only that part); uploads are limited to 100 MB.
+- Cookies are shown but not stored or sent back, and cookies set during a redirect are not listed.
+- HTML preview is static: scripts, remote images and remote styles are blocked.
+- Only JSON is re-formatted; HTML and XML are highlighted as received.
+- The system proxy is not used.
