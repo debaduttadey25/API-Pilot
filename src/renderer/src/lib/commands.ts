@@ -1,5 +1,6 @@
-import { Columns2, FilePlus, FolderPlus, Link, Save, PanelLeft, RotateCcw, Search, SendHorizontal, Settings, X, type LucideIcon } from 'lucide-react'
+import { Code, Upload, Columns2, FilePlus, FolderPlus, Link, Save, PanelLeft, RotateCcw, Search, SendHorizontal, Settings, X, type LucideIcon } from 'lucide-react'
 import { newCollection, newRequest, saveRequest } from '@/actions/library.actions'
+import { openCurl, openImport } from '@/actions/transfer.actions'
 import { useRequestStore } from '@/stores/request.store'
 import { useUiStore } from '@/stores/ui.store'
 import { openResponseSearch } from './editor'
@@ -45,6 +46,8 @@ export const COMMANDS: readonly Command[] = [
     shortcut: { key: 'n', shift: true },
     run: newCollection
   },
+  { id: 'import', label: 'Import Postman collection or cURL', icon: Upload, run: openImport },
+  { id: 'copy-curl', label: 'Copy request as cURL', icon: Code, run: openCurl },
   {
     id: 'cancel-request',
     label: 'Cancel request',

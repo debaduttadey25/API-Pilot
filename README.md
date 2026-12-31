@@ -25,7 +25,7 @@ See [docs/architecture.md](docs/architecture.md).
 - [x] 5. SQLite persistence and collections
 - [x] 6. Environments and authorization
 - [x] 7. History
-- [ ] 8. Import and export
+- [x] 8. Import and export
 - [ ] 9. Testing, optimisation, security
 - [ ] 10. Windows installer
 
@@ -55,6 +55,20 @@ stops the request; elsewhere it is sent as written and reported above the respon
 Every request that goes out is listed per workspace, including ones that fail on the network.
 Search it, filter by method, click an entry to open it, or run it again. Entries open as unsaved
 copies, so saving one never overwrites a saved request. The newest 500 are kept; responses are not.
+
+## Import and export
+
+- **Postman collections** (v2.0 and v2.1): **Import** in the Collections sidebar. Folders, requests,
+  authorization (including inherited), bodies and request scripts come across; collection variables
+  become an environment. Skipped or unsupported parts are listed after the import.
+- **Export:** a collection's menu saves Postman v2.1. Authorization fields and credential headers are
+  left blank unless you tick the option. Environments are not exported.
+- **cURL in:** paste a command into the URL field, or use **Import**.
+- **cURL out:** the **Copy as cURL** button writes a command for Command Prompt or Bash (Git Bash, WSL). In
+  PowerShell, run the Command Prompt version from `cmd`. Secret variables stay as `{{NAME}}` unless
+  you include secrets.
+
+Imports never read or attach files from your computer; choose form-data files again.
 
 ## Scripts
 

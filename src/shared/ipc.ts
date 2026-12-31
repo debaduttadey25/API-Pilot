@@ -19,7 +19,9 @@ export const IpcChannel = {
   HistoryList: 'history:list',
   HistoryGet: 'history:get',
   HistoryDelete: 'history:delete',
-  HistoryClear: 'history:clear'
+  HistoryClear: 'history:clear',
+  CollectionImport: 'collections:import',
+  CollectionExport: 'collections:export'
 } as const
 
 export type IpcChannel = (typeof IpcChannel)[keyof typeof IpcChannel]

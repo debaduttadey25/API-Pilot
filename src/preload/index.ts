@@ -40,6 +40,11 @@ const bridge: ApiPilotBridge = {
     remove: (id) => ipcRenderer.invoke(IpcChannel.HistoryDelete, { id }),
     clear: (workspaceId) => ipcRenderer.invoke(IpcChannel.HistoryClear, { workspaceId })
   },
+  collections: {
+    import: (workspaceId) => ipcRenderer.invoke(IpcChannel.CollectionImport, { workspaceId }),
+    export: (collectionId, includeSecrets) =>
+      ipcRenderer.invoke(IpcChannel.CollectionExport, { collectionId, includeSecrets })
+  },
   files: {
     pick: () => ipcRenderer.invoke(IpcChannel.FilePick)
   }

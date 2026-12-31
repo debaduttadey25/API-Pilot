@@ -9,6 +9,7 @@ import type {
 } from '../shared/library'
 import type { RequestDraft, SendRequestInput } from '../shared/request'
 import type { PickedFile, SendResult } from '../shared/response'
+import type { ImportSummary } from '../shared/transfer'
 import type { Environments, Variable } from '../shared/variables'
 
 /** Everything the renderer is allowed to do. Add one narrow method per operation. */
@@ -48,6 +49,11 @@ export interface ApiPilotBridge {
     get: (id: string) => Promise<IpcResult<HistoryDetail>>
     remove: (id: string) => Promise<IpcResult<void>>
     clear: (workspaceId: string) => Promise<IpcResult<void>>
+  }
+  collections: {
+    /** Both show a file dialog; null or false means the user cancelled. */
+    import: (workspaceId: string) => Promise<IpcResult<ImportSummary | null>>
+    export: (collectionId: string, includeSecrets: boolean) => Promise<IpcResult<boolean>>
   }
   files: {
     /** Opens the native file dialog. Resolves to null if the user closes it. */

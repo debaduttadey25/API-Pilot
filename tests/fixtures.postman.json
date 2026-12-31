@@ -1,0 +1,43 @@
+{
+  "info": { "name": "Shop API", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{TOKEN}}" }] },
+  "variable": [{ "key": "BASE", "value": "http://localhost:1" }, { "key": "TOKEN", "value": "imported-secret", "type": "secret" }],
+  "item": [
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get user",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('ok', () => {})"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "X-Old", "value": "1", "disabled": true }],
+            "url": {
+              "raw": "{{BASE}}/users/:id?full=1",
+              "variable": [{ "key": "id", "value": "42" }],
+              "query": [{ "key": "full", "value": "1" }, { "key": "debug", "value": "1", "disabled": true }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "auth": { "type": "basic", "basic": { "username": "ada", "password": "lovelace" } },
+        "url": "{{BASE}}/login",
+        "body": { "mode": "raw", "raw": "{\"a\":1}" }
+      }
+    },
+    {
+      "name": "Upload",
+      "request": {
+        "method": "POST",
+        "url": "{{BASE}}/upload",
+        "body": { "mode": "formdata", "formdata": [{ "key": "doc", "type": "file", "src": "C:/private/keys.txt" }] }
+      }
+    },
+    { "name": "Ping", "request": { "method": "HEAD", "url": "{{BASE}}" } }
+  ]
+}

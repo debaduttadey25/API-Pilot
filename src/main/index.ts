@@ -4,6 +4,7 @@ import { openDatabase } from './database/connection'
 import { registerEnvironmentIpc } from './ipc/environment.ipc'
 import { registerHistoryIpc } from './ipc/history.ipc'
 import { registerLibraryIpc } from './ipc/library.ipc'
+import { registerTransferIpc } from './ipc/transfer.ipc'
 import { registerAppIpc } from './ipc/app.ipc'
 import { registerRequestIpc } from './ipc/request.ipc'
 import { registerResponseIpc } from './ipc/response.ipc'
@@ -11,6 +12,7 @@ import { osSecretCodec } from './services/codec'
 import { createDraftStorage } from './services/drafts'
 import { createEnvironmentService } from './services/environment.service'
 import { pickedFiles } from './services/files'
+import { createTransferService } from './services/transfer.service'
 import { createHistoryService } from './services/history.service'
 import { createLibraryService } from './services/library.service'
 import { handleAppProtocol, registerAppScheme } from './protocol'
@@ -52,7 +54,9 @@ if (!app.requestSingleInstanceLock()) {
       registerLibraryIpc(isTrustedSender, createLibraryService(db, osSecretCodec, pickedFiles))
       const environments = createEnvironmentService(db, osSecretCodec)
       registerEnvironmentIpc(isTrustedSender, environments)
-      const history = createHistoryService(db, createDraftStorage(osSecretCodec, pickedFiles))
+      const drafts = createDraftStorage(osSecretCodec, pickedFiles)
+      registerTransferIpc(isTrustedSender, createTransferService(db, drafts, environments))
+      const history = createHistoryService(db, drafts)
       registerHistoryIpc(isTrustedSender, history)
       const requests = registerRequestIpc(isTrustedSender, environments, history)
       registerResponseIpc(isTrustedSender, requests.received)

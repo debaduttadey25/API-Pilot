@@ -14,7 +14,7 @@ const EXTENSIONS: [RegExp, string][] = [
 ]
 
 /** Both the header and the URL come from a server, so only a plain file name survives. */
-function sanitize(name: string): string {
+export function safeFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? ''
   const clean = base
     .replace(/[<>:"|?*\u0000-\u001f]/g, '_')
@@ -36,7 +36,7 @@ export function suggestFileName(headers: [string, string][], url: string): strin
     // A badly encoded name is still usable as it stands.
   }
 
-  const name = sanitize(path) || 'response'
+  const name = safeFileName(path) || 'response'
   if (/\.[a-z0-9]{1,8}$/i.test(name)) return name
   const type = header('content-type').toLowerCase()
   const extension = EXTENSIONS.find(([pattern]) => pattern.test(type))?.[1] ?? 'bin'

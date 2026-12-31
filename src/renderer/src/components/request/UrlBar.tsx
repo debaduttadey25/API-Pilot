@@ -1,6 +1,8 @@
+import { looksLikeCurl } from '@shared/curl'
 import { HTTP_METHODS, type HttpMethod } from '@shared/request'
-import { Save, SendHorizontal, X } from 'lucide-react'
+import { Code, Save, SendHorizontal, X } from 'lucide-react'
 import { saveRequest } from '@/actions/library.actions'
+import { importCurl, openCurl } from '@/actions/transfer.actions'
 import { IconButton } from '@/components/IconButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -50,6 +52,12 @@ export function UrlBar() {
         spellCheck={false}
         className="font-mono text-xs"
         onChange={(e) => setUrl(e.target.value)}
+        onPaste={(e) => {
+          const pasted = e.clipboardData.getData('text')
+          if (!looksLikeCurl(pasted)) return
+          e.preventDefault()
+          importCurl(pasted)
+        }}
       />
       {sending ? (
         <Button type="button" variant="outline" className="w-24" onClick={() => void cancel()}>
@@ -62,6 +70,9 @@ export function UrlBar() {
       )}
       <IconButton type="button" variant="outline" label="Save request" onClick={() => void saveRequest()}>
         <Save />
+      </IconButton>
+      <IconButton type="button" variant="outline" label="Copy as cURL" onClick={openCurl}>
+        <Code />
       </IconButton>
     </form>
   )

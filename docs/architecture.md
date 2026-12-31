@@ -59,6 +59,12 @@ changes) so components stay thin.
 `services/drafts.ts`, shared with saved requests) plus the URL as sent with secrets masked. A failure
 to record is logged on the response and never fails the request. The list never includes drafts.
 
+## Import and export
+
+`shared/curl.ts` and `shared/postman.ts` are pure converters. cURL is handled in the renderer; Postman
+files are chosen, read and written by main (`services/transfer.service.ts`), so the renderer never
+sees a path. An import is inserted in one transaction.
+
 ## Variables
 
 `shared/variables.ts` defines precedence and `{{name}}` replacement for both processes. Main does the

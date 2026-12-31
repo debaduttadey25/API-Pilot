@@ -6,6 +6,10 @@ export type Modal =
   | { type: 'save' }
   | { type: 'move'; requestId: string }
   | { type: 'variables'; environmentId: string }
+  | { type: 'import' }
+  | { type: 'export'; collectionId: string; name: string }
+  | { type: 'curl' }
+  | { type: 'notice'; title: string; messages: string[] }
   | { type: 'error'; message: string }
 
 interface ModalState {

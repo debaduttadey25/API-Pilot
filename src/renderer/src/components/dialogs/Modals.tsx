@@ -1,5 +1,11 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { destinations, moveRequest, saveRequestAs } from '@/actions/library.actions'
+import {
+  CurlDialog,
+  ExportDialog,
+  ImportDialog,
+  NoticeDialog
+} from '@/components/dialogs/TransferDialogs'
 import { VariablesEditor } from '@/components/dialogs/VariablesEditor'
 import { OptionSelect } from '@/components/request/OptionSelect'
 import { Button } from '@/components/ui/button'
@@ -152,6 +158,14 @@ function Content({ modal }: { modal: Modal }) {
       return <LocationForm />
     case 'move':
       return <LocationForm requestId={modal.requestId} />
+    case 'import':
+      return <ImportDialog />
+    case 'export':
+      return <ExportDialog collectionId={modal.collectionId} name={modal.name} />
+    case 'curl':
+      return <CurlDialog />
+    case 'notice':
+      return <NoticeDialog title={modal.title} messages={modal.messages} />
     case 'variables':
       return <VariablesEditor environmentId={modal.environmentId} />
     case 'error':
@@ -173,7 +187,9 @@ export function Modals() {
   return (
     <Dialog key={instance} open={modal !== null} onOpenChange={(open) => !open && close()}>
       <DialogContent
-        className={modal?.type === 'variables' ? 'sm:max-w-3xl' : 'sm:max-w-md'}
+        className={
+          modal?.type === 'variables' || modal?.type === 'curl' ? 'sm:max-w-3xl' : 'sm:max-w-md'
+        }
         showCloseButton={false}
         onEscapeKeyDown={(e) => useModalStore.getState().locked && e.preventDefault()}
         onInteractOutside={(e) => useModalStore.getState().locked && e.preventDefault()}

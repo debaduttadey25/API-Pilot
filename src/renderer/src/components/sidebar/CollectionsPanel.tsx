@@ -1,5 +1,5 @@
 import type { Folder, Library, RequestSummary } from '@shared/library'
-import { ChevronRight, Folder as FolderIcon, FolderTree, Plus } from 'lucide-react'
+import { ChevronRight, Folder as FolderIcon, FolderTree, Plus, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
 import {
   deleteNode,
@@ -10,6 +10,7 @@ import {
   renameNode,
   type Location
 } from '@/actions/library.actions'
+import { openExport, openImport } from '@/actions/transfer.actions'
 import { ActionMenu } from '@/components/ActionMenu'
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/button'
@@ -55,6 +56,7 @@ function Branch({ id, name, kind, location, depth, children }: BranchProps) {
             { label: 'New request', run: () => newRequestIn(location) },
             { label: 'New folder', run: () => newFolder(location) },
             { label: 'Rename', run: () => renameNode(kind, id, name) },
+            ...(kind === 'collection' ? [{ label: 'Export', run: () => openExport(id, name) }] : []),
             { label: 'Delete', run: () => deleteNode(kind, id, name), destructive: true }
           ]}
         />
@@ -128,9 +130,12 @@ export function CollectionsPanel() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 p-2">
-        <Button variant="outline" size="sm" className="w-full text-xs" onClick={newCollection}>
+      <div className="flex shrink-0 gap-1.5 p-2">
+        <Button variant="outline" size="sm" className="min-w-0 flex-1 text-xs" onClick={newCollection}>
           <Plus /> New collection
+        </Button>
+        <Button variant="outline" size="sm" className="text-xs" onClick={openImport}>
+          <Upload /> Import
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-1 pb-2">

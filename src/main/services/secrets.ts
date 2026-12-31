@@ -1,3 +1,4 @@
+import { SECRET_HEADER } from '../../shared/draft'
 import type { RequestDraft } from '../../shared/request'
 
 export interface SecretCodec {
@@ -5,7 +6,6 @@ export interface SecretCodec {
   decrypt: (value: string) => Promise<string>
 }
 
-const SENSITIVE_HEADER = /^(authorization|proxy-authorization|cookie|x-api-key|api-key|x-auth-token)$/i
 const AUTH_SECRETS = ['bearerToken', 'password', 'apiKeyValue'] as const
 
 /** Returns a copy of the draft with every credential passed through `transform`. */
@@ -20,7 +20,7 @@ export async function mapSecrets(
 
   const headers = []
   for (const header of draft.headers) {
-    const secret = SENSITIVE_HEADER.test(header.key.trim())
+    const secret = SECRET_HEADER.test(header.key.trim())
     headers.push(secret ? { ...header, value: await apply(header.value) } : header)
   }
   return { ...draft, auth, headers }
