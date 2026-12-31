@@ -79,6 +79,12 @@ with secrets masked. Headers that received a secret are dropped on cross-origin 
 - History masks secret values wherever they appear in the URL.
 - Error boundaries keep a rendering failure from blanking the window.
 
+## Packaging
+
+`electron-builder.yml` builds an NSIS installer. Only `out/`, `package.json` and the runtime
+dependencies go into `app.asar`. Electron fuses switch off run-as-Node, `NODE_OPTIONS` and the
+inspector flags, and load code only from the integrity-checked archive.
+
 ## Adding an IPC call
 
 1. Add the channel and types in `src/shared/ipc.ts`.

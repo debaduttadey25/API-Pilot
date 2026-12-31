@@ -27,7 +27,25 @@ See [docs/architecture.md](docs/architecture.md).
 - [x] 7. History
 - [x] 8. Import and export
 - [x] 9. Testing, optimisation, security
-- [ ] 10. Windows installer
+- [x] 10. Windows installer
+
+## Windows installer
+
+```powershell
+npm run package
+```
+
+```powershell
+npm run package:check
+```
+
+The first writes `release/API-Pilot-Setup-<version>.exe` (x64, per-user, you choose the folder). The
+second starts the built app with a throwaway profile and checks sending, the script sandbox,
+restart and encryption. Close any running API Pilot first.
+
+The installer is **not code signed**, so Windows SmartScreen warns on first run: choose *More info*,
+then *Run anyway*. Uninstalling keeps your data in `%APPDATA%\API Pilot`. To redraw the icon, run
+`npm run icon`.
 
 ## Shortcuts
 

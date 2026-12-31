@@ -1,0 +1,36 @@
+appId: com.apipilot.desktop
+productName: API Pilot
+directories:
+  output: release
+  buildResources: build
+# Dependencies listed under "dependencies" are added automatically.
+files:
+  - out/**
+  - package.json
+# There are no native modules to compile.
+npmRebuild: false
+publish: null
+
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: build/icon.png
+
+nsis:
+  artifactName: API-Pilot-Setup-${version}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: API Pilot
+  # Collections and environments survive an uninstall.
+  deleteAppDataOnUninstall: false
+
+# Switch off ways of turning the shipped app into a general Node.js runtime.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
