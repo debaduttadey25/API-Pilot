@@ -1,6 +1,6 @@
 import { looksLikeCurl, toCurl, type Shell } from '@shared/curl'
 import { mapDraftText, redact } from '@shared/draft'
-import { interpolate } from '@shared/variables'
+import { found, interpolate } from '@shared/variables'
 import { Copy, FileJson } from 'lucide-react'
 import { useState } from 'react'
 import { exportCollection, importCurl, importPostman } from '@/actions/transfer.actions'
@@ -41,6 +41,7 @@ function CloseButton({ label = 'Cancel' }: { label?: string }) {
 
 export function ImportDialog() {
   const [command, setCommand] = useState('')
+  const [scripts, setScripts] = useState(false)
   return (
     <div className="min-w-0 space-y-3">
       <Header title="Import" description="A Postman collection file, or a cURL command." />
@@ -50,11 +51,18 @@ export function ImportDialog() {
         className="w-full text-xs"
         onClick={() => {
           close()
-          void importPostman()
+          void importPostman(scripts)
         }}
       >
         <FileJson /> Choose Postman collection (v2.0 or v2.1)
       </Button>
+      <label className="flex items-start gap-2 text-xs">
+        <Checkbox checked={scripts} onCheckedChange={(v) => setScripts(v === true)} />
+        <span>
+          Include its scripts. Only for files you trust: scripts can read your variables and send
+          them anywhere.
+        </span>
+      </label>
       <textarea
         value={command}
         aria-label="cURL command"
@@ -134,8 +142,8 @@ export function CurlDialog() {
   const source = secrets ? draft : redact(draft, '<redacted>')
   const resolved = mapDraftText(source, (text) =>
     interpolate(text, (name) => {
-      const found = variables.get(name)
-      return found && (secrets || !found.secret) ? found.value : undefined
+      const variable = variables.get(name)
+      return secrets || !variable?.secret ? found(variable) : undefined
     })
   )
   const command = toCurl(resolved, shell)

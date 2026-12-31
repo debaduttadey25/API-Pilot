@@ -1,4 +1,4 @@
-import { interpolate } from '@shared/variables'
+import { found, interpolate } from '@shared/variables'
 import { useVariables } from '@/stores/environment.store'
 import { useRequestStore } from '@/stores/request.store'
 
@@ -12,8 +12,8 @@ export function ResolvedUrl() {
   const resolved = interpolate(
     url,
     (name) => {
-      const found = variables.get(name)
-      return found && (found.secret ? '••••••' : found.value)
+      const variable = variables.get(name)
+      return found(variable, variable?.secret ? '••••••' : variable?.value)
     },
     (name) => missing.add(name)
   )

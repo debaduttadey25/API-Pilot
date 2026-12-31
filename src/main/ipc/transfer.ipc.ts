@@ -21,7 +21,7 @@ export function registerTransferIpc(
   trusted: (url: string) => boolean,
   transfer: TransferService
 ): void {
-  handle(IpcChannel.CollectionImport, importCollectionSchema, trusted, async ({ workspaceId }) => {
+  handle(IpcChannel.CollectionImport, importCollectionSchema, trusted, async ({ workspaceId, includeScripts }) => {
     const { canceled, filePaths } = await dialog.showOpenDialog(window(), {
       properties: ['openFile'],
       filters: FILTERS
@@ -31,7 +31,7 @@ export function registerTransferIpc(
     if ((await stat(path)).size > MAX_IMPORT_BYTES) {
       throw new UserError('Collections over 20 MB cannot be imported.')
     }
-    return transfer.importCollection(workspaceId, await readFile(path, 'utf8'))
+    return transfer.importCollection(workspaceId, await readFile(path, 'utf8'), includeScripts)
   })
 
   handle(IpcChannel.CollectionExport, exportCollectionSchema, trusted, async (input) => {

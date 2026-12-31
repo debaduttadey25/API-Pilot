@@ -56,7 +56,8 @@ function Row({ variable, index, onChange, onRemove }: {
         spellCheck={false}
         autoComplete="off"
         className="h-7 flex-[2] font-mono text-xs"
-        onChange={(e) => onChange({ value: e.target.value })}
+        // Typed by a person, so references in it work again.
+        onChange={(e) => onChange({ value: e.target.value, literal: false })}
       />
       <IconButton
         type="button"

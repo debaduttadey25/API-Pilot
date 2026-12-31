@@ -93,10 +93,14 @@ export function createTransferService(
   }
 
   return {
-    async importCollection(workspaceId: string, json: string): Promise<ImportSummary> {
+    async importCollection(
+      workspaceId: string,
+      json: string,
+      includeScripts = false
+    ): Promise<ImportSummary> {
       let parsed
       try {
-        parsed = fromPostman(JSON.parse(json.replace(/^\uFEFF/, '')))
+        parsed = fromPostman(JSON.parse(json.replace(/^\uFEFF/, '')), includeScripts)
       } catch (error) {
         throw new UserError(
           error instanceof SyntaxError ? 'That file is not valid JSON.' : (error as Error).message

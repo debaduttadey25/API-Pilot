@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { Environment, Environments, Variable } from '../../shared/variables'
+import { variableSchema, type Environment, type Environments, type Variable } from '../../shared/variables'
 import { transaction } from '../database/connection'
 import { UserError } from '../errors'
 import type { SecretCodec } from './secrets'
@@ -11,7 +11,8 @@ export interface VariableChange {
 }
 
 /** Names that suggest a credential, so values set by scripts are encrypted by default. */
-const LOOKS_SECRET = /token|secret|password|passwd|api[_-]?key|credential|session/i
+const MAX_VARIABLES = 500
+export const LOOKS_SECRET = /token|secret|password|passwd|api[_-]?key|credential|session/i
 
 interface Row {
   id: string
@@ -19,13 +20,15 @@ interface Row {
   value: string
   secret: number
   enabled: number
+  literal: number
 }
 
 export function createEnvironmentService(db: DatabaseSync, codec: SecretCodec) {
   const rows = (environmentId: string): Row[] =>
     db
       .prepare(
-        `SELECT id, name, value, is_secret AS secret, enabled FROM environment_variables
+        `SELECT id, name, value, is_secret AS secret, enabled,
+           is_literal AS literal FROM environment_variables
          WHERE environment_id = ? ORDER BY rowid`
       )
       .all(environmentId) as unknown as Row[]
@@ -37,7 +40,8 @@ export function createEnvironmentService(db: DatabaseSync, codec: SecretCodec) {
         name: row.name,
         value: row.secret && row.value ? await codec.decrypt(row.value) : row.value,
         secret: row.secret === 1,
-        enabled: row.enabled === 1
+        enabled: row.enabled === 1,
+        ...(row.literal === 1 && { literal: true })
       }))
     )
   }
@@ -70,11 +74,12 @@ export function createEnvironmentService(db: DatabaseSync, codec: SecretCodec) {
       }
       db.prepare('DELETE FROM environment_variables WHERE environment_id = ?').run(environmentId)
       const insert = db.prepare(
-        `INSERT INTO environment_variables (id, environment_id, name, value, is_secret, enabled)
-         VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT INTO environment_variables
+           (id, environment_id, name, value, is_secret, enabled, is_literal)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
       for (const v of prepared) {
-        insert.run(v.id, environmentId, v.name, v.value, Number(v.secret), Number(v.enabled))
+        insert.run(v.id, environmentId, v.name, v.value, Number(v.secret), Number(v.enabled), Number(!!v.literal))
       }
     })
   }
@@ -102,24 +107,37 @@ export function createEnvironmentService(db: DatabaseSync, codec: SecretCodec) {
       }
     },
 
-    /** Applies what a script set. Existing variables keep their secret flag. */
-    async apply(environmentId: string, changes: VariableChange[]): Promise<void> {
-      let list = await variables(environmentId)
+    /** Applies what a script set, and reports how many changes were not acceptable. */
+    async apply(environmentId: string, changes: VariableChange[]): Promise<number> {
+      const current = await variables(environmentId)
+      const byName = new Map(current.map((v) => [v.name, v]))
+      let rejected = 0
+
       for (const { name, value } of changes) {
-        const existing = list.find((v) => v.name === name)
-        if (value === null) list = list.filter((v) => v.name !== name)
-        else if (existing) Object.assign(existing, { value, enabled: true })
-        else {
-          list.push({
-            id: crypto.randomUUID(),
-            name,
-            value,
-            secret: LOOKS_SECRET.test(name),
-            enabled: true
-          })
+        if (value === null) {
+          byName.delete(name)
+          continue
         }
+        const existing = byName.get(name)
+        const acceptable =
+          variableSchema.shape.name.safeParse(name).data === name &&
+          name !== '' &&
+          value.length <= 100_000 &&
+          (existing !== undefined || byName.size < MAX_VARIABLES)
+        if (!acceptable) {
+          rejected++
+          continue
+        }
+        const literal = value.includes('{{')
+        byName.set(name, {
+          ...(existing ?? { id: crypto.randomUUID(), name, secret: LOOKS_SECRET.test(name) }),
+          value,
+          enabled: true,
+          literal
+        })
       }
-      await save(environmentId, list)
+      await save(environmentId, [...byName.values()])
+      return rejected
     }
   }
 }

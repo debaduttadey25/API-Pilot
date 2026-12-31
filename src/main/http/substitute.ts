@@ -1,5 +1,11 @@
 import type { RequestDraft } from '../../shared/request'
-import { interpolate, referencedNames, type VariableValue } from '../../shared/variables'
+import {
+  expansionBudget,
+  found,
+  interpolate,
+  referencedNames,
+  type VariableValue
+} from '../../shared/variables'
 import { RequestFailure } from './errors'
 
 export interface Substitution {
@@ -15,20 +21,23 @@ export function substitute(
   variables: Map<string, VariableValue>
 ): Substitution {
   const missing = new Set<string>()
-  const lookup = (name: string): string | undefined => variables.get(name)?.value
-  const fill = (text: string): string => interpolate(text, lookup, (name) => missing.add(name))
+  const budget = expansionBudget()
+  const lookup = (name: string) => found(variables.get(name))
+  const fill = (text: string): string =>
+    interpolate(text, lookup, (name) => missing.add(name), budget)
 
   const usesSecret = (text: string, seen = new Set<string>()): boolean =>
     referencedNames(text).some((name) => {
       if (seen.has(name)) return false
       seen.add(name)
-      const found = variables.get(name)
-      return !!found && (found.secret || usesSecret(found.value, seen))
+      const variable = variables.get(name)
+      if (!variable) return false
+      return variable.secret || (!variable.literal && usesSecret(variable.value, seen))
     })
 
   // A URL with a hole in it would fail confusingly, so name the problem instead.
   const unknownInUrl = new Set<string>()
-  const url = interpolate(draft.url, lookup, (name) => unknownInUrl.add(name))
+  const url = interpolate(draft.url, lookup, (name) => unknownInUrl.add(name), budget)
   if (unknownInUrl.size) {
     const names = [...unknownInUrl].join(', ')
     throw new RequestFailure(

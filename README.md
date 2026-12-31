@@ -26,7 +26,7 @@ See [docs/architecture.md](docs/architecture.md).
 - [x] 6. Environments and authorization
 - [x] 7. History
 - [x] 8. Import and export
-- [ ] 9. Testing, optimisation, security
+- [x] 9. Testing, optimisation, security
 - [ ] 10. Windows installer
 
 ## Shortcuts
@@ -68,7 +68,9 @@ copies, so saving one never overwrites a saved request. The newest 500 are kept;
   PowerShell, run the Command Prompt version from `cmd`. Secret variables stay as `{{NAME}}` unless
   you include secrets.
 
-Imports never read or attach files from your computer; choose form-data files again.
+Imports never read or attach files from your computer; choose form-data files again. Request
+scripts are left out unless you tick the box in the Import dialog: a script can read your variables
+and send them anywhere, so only include scripts from files you trust.
 
 ## Scripts
 
@@ -87,6 +89,10 @@ pm.test('has an id', () => pm.expect(pm.response.json()).to.have.property('id'))
 `pm.variables` (`get`, `has`, `set`) lasts for one send. `pm.environment` (`get`, `has`, `set`,
 `unset`) is saved to the selected environment; new names that look like credentials are saved as
 secrets.
+
+A value that a script saves is used exactly as it is: `{{...}}` inside it is not expanded, so a
+server cannot name one of your variables and have it sent back. Editing the value by hand turns
+expansion on again.
 
 `pm.request` has `method`, `url`, `body` and `headers` (`get`, `has`, `set`, `remove`).
 `pm.response` has `code`, `status`, `responseTime`, `headers`, `text()` and `json()`.

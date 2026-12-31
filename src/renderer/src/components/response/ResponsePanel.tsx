@@ -3,10 +3,12 @@ import { EmptyState } from '@/components/EmptyState'
 import { useRequestStore } from '@/stores/request.store'
 import { ErrorView } from './ErrorView'
 import { ResponseView } from './ResponseView'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 
 export function ResponsePanel() {
   const sending = useRequestStore((s) => s.requestId !== null)
   const result = useRequestStore((s) => s.result)
+  const resultId = useRequestStore((s) => s.resultId)
   const failure = useRequestStore((s) => s.failure)
 
   if (sending) {
@@ -26,5 +28,9 @@ export function ResponsePanel() {
       />
     )
   }
-  return <ResponseView result={result} />
+  return (
+    <ErrorBoundary key={resultId} what="This response">
+      <ResponseView result={result} />
+    </ErrorBoundary>
+  )
 }

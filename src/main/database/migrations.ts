@@ -73,5 +73,9 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE environments ADD COLUMN is_global INTEGER NOT NULL DEFAULT 0 CHECK (is_global IN (0, 1));
   CREATE UNIQUE INDEX idx_environments_global ON environments(workspace_id) WHERE is_global = 1;
+  `,
+  // Values written by scripts are not expanded again.
+  `
+  ALTER TABLE environment_variables ADD COLUMN is_literal INTEGER NOT NULL DEFAULT 0 CHECK (is_literal IN (0, 1));
   `
 ]

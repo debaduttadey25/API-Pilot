@@ -125,7 +125,8 @@ const script = (events: unknown, listen: string): string => {
   return Array.isArray(exec) ? exec.map(text).join('\n') : text(exec)
 }
 
-export function fromPostman(source: unknown): TransferCollection {
+/** Scripts can read variables and send them anywhere, so they are only kept when asked for. */
+export function fromPostman(source: unknown, includeScripts = false): TransferCollection {
   const root = object(source)
   const info = object(root.info)
   if (!Array.isArray(root.item) || !text(info.name)) {
@@ -134,6 +135,7 @@ export function fromPostman(source: unknown): TransferCollection {
   const warnings = new Set<string>()
   const warn = (message: string): void => void warnings.add(message)
   let count = 0
+  let scripted = 0
 
   const scriptsNotice = (node: Json): void => {
     if (script(node.event, 'prerequest').trim() || script(node.event, 'test').trim()) {
@@ -171,8 +173,10 @@ export function fromPostman(source: unknown): TransferCollection {
       draft.headers = pairs(request.header)
       draft.auth = readAuth(request.auth ? object(request.auth) : inherited, warn)
       draft.body = readBody(request.body, draft.headers, warn)
-      draft.preRequestScript = script(item.event, 'prerequest')
-      draft.testScript = script(item.event, 'test')
+      const pre = script(item.event, 'prerequest')
+      const post = script(item.event, 'test')
+      if (pre.trim() || post.trim()) scripted++
+      if (includeScripts) Object.assign(draft, { preRequestScript: pre, testScript: post })
       const behaviour = object(item.protocolProfileBehavior)
       if (behaviour.followRedirects === false) draft.options.followRedirects = false
 
@@ -185,9 +189,18 @@ export function fromPostman(source: unknown): TransferCollection {
   }
 
   scriptsNotice(root)
+  const items = walk(root.item, object(root.auth), 0)
+  if (scripted) {
+    const which = `${scripted} request${scripted === 1 ? ' has' : 's have'} scripts`
+    warn(
+      includeScripts
+        ? `${which}. They can read your variables and send them anywhere, so read them before sending.`
+        : `${which}, which were left out. If you trust this file, import it again with scripts.`
+    )
+  }
   return {
     name: named(info.name, 'Imported'),
-    items: walk(root.item, object(root.auth), 0),
+    items,
     variables: list(root.variable)
       .filter((v) => text(v.key))
       .map((v) => ({

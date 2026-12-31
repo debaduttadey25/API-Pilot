@@ -71,6 +71,14 @@ sees a path. An import is inserted in one transaction.
 real substitution (`http/substitute.ts`) after the pre-request script, so the renderer only previews,
 with secrets masked. Headers that received a secret are dropped on cross-origin redirects.
 
+## Untrusted input
+
+- Imported scripts are opt-in. Script variable changes are validated and capped, and their values
+  are `literal` (never expanded). Expansion has a size budget.
+- Cross-origin redirects drop credential headers by name, plus any header carrying a secret value.
+- History masks secret values wherever they appear in the URL.
+- Error boundaries keep a rendering failure from blanking the window.
+
 ## Adding an IPC call
 
 1. Add the channel and types in `src/shared/ipc.ts`.

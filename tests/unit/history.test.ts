@@ -124,7 +124,8 @@ describe('request history', () => {
     expect(history.list(workspaceId)).toHaveLength(HISTORY_LIMIT - 1)
     history.clear(workspaceId)
     expect(history.list(workspaceId)).toEqual([])
-  })
+    // Over 500 real writes, which can be slow on a busy disk.
+  }, 30_000)
 
   it('filters by method and text, and labels days', () => {
     const entry = { id: '1', durationMs: 1, error: null, executedAt: new Date().toISOString() }

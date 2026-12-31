@@ -22,6 +22,7 @@ export default defineConfig({
   },
   renderer: {
     resolve: { alias: { ...alias, '@': resolve('src/renderer/src') } },
-    plugins: [react(), tailwindcss()]
+    plugins: [react(), tailwindcss()],
+    build: { minify: true }
   }
 })

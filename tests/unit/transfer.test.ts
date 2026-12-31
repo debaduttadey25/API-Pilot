@@ -40,7 +40,7 @@ function setup() {
 describe('Postman collections', () => {
   it('imports folders, requests, inherited auth and variables', async () => {
     const { library, environments, transfer, workspaceId, request } = setup()
-    const summary = await transfer.importCollection(workspaceId, FIXTURE)
+    const summary = await transfer.importCollection(workspaceId, FIXTURE, true)
     expect(summary).toMatchObject({ name: 'Shop API', requests: 3, environment: 'Shop API' })
     expect(summary.warnings.join(' ')).toMatch(/HEAD is not supported.*|chosen again/)
     expect(library.load().folders.map((f) => f.name)).toEqual(['Users'])
@@ -74,7 +74,7 @@ describe('Postman collections', () => {
 
   it('round-trips through export, without credentials unless asked', async () => {
     const { library, transfer, workspaceId, request } = setup()
-    await transfer.importCollection(workspaceId, FIXTURE)
+    await transfer.importCollection(workspaceId, FIXTURE, true)
     const original = await request('Get user')
     const id = library.load().collections[0]!.id
 
@@ -85,7 +85,7 @@ describe('Postman collections', () => {
     expect(full.json).toContain('lovelace')
 
     library.remove('collection', id)
-    expect((await transfer.importCollection(workspaceId, full.json)).requests).toBe(3)
+    expect((await transfer.importCollection(workspaceId, full.json, true)).requests).toBe(3)
     const again = await request('Get user')
     const plain = (d: typeof original) => ({
       ...d,

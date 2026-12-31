@@ -2,13 +2,14 @@ import type { RequestDraft, SendRequestInput } from '../../shared/request'
 import type { RequestError, SendResult } from '../../shared/response'
 import {
   effectiveVariables,
+  found,
   interpolate,
   type Environments,
   type VariableValue
 } from '../../shared/variables'
 import { substitute } from '../http/substitute'
 import type { Execution } from './history.service'
-import type { VariableChange } from './environment.service'
+import { LOOKS_SECRET, type VariableChange } from './environment.service'
 import { prepareRequest, type FileContent } from '../http/build'
 import { RequestFailure, toRequestError } from '../http/errors'
 import { sendHttp } from '../http/send'
@@ -28,7 +29,7 @@ interface Dependencies {
   history?: { record: (execution: Execution) => Promise<void> }
   environments?: {
     load: (workspaceId: string) => Promise<Environments>
-    apply: (environmentId: string, changes: VariableChange[]) => Promise<void>
+    apply: (environmentId: string, changes: VariableChange[]) => Promise<number>
   }
 }
 
@@ -86,12 +87,22 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
     }
   }
 
-  /** The URL as sent, but safe to store: no secret variables and no password. */
-  function recordedUrl(template: string, variables: Map<string, VariableValue>): string {
-    const filled = interpolate(template, (name) => {
-      const found = variables.get(name)
-      return found && (found.secret ? '••••••' : found.value)
+  /** The URL as sent, but safe to store: no secret values and no password. */
+  function recordedUrl(
+    template: string,
+    variables: Map<string, VariableValue>,
+    secrets: Set<string>
+  ): string {
+    let filled = interpolate(template, (name) => {
+      const variable = variables.get(name)
+      return found(variable, variable?.secret ? '••••••' : variable?.value)
     })
+    // A script may have pasted a secret value straight into the URL.
+    for (const secret of secrets) {
+      for (const form of [secret, encodeURIComponent(secret), encodeURI(secret)]) {
+        filled = filled.replaceAll(form, '••••••')
+      }
+    }
     return filled.replace(/^([a-z][a-z0-9+.-]*:\/\/[^/?#@]*?):[^/?#@]*@/i, '$1:••••••@')
   }
 
@@ -105,6 +116,12 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
     let effective = draft
     let variablesChanged = false
     const variables = await loadVariables(context)
+    // Very short values would mask unrelated parts of a URL.
+    const secrets = new Set<string>()
+    const noteSecret = ({ secret, value }: VariableValue): void => {
+      if (secret && value.length >= 3) secrets.add(value)
+    }
+    variables.all.forEach(noteSecret)
 
     const values = (map: Map<string, VariableValue>): Record<string, string> =>
       Object.fromEntries([...map].map(([name, v]) => [name, v.value]))
@@ -116,8 +133,11 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
     /** Takes on what a script set, for this send and, for the environment, permanently. */
     async function absorb({ overrides, changes }: ScriptOutcome): Promise<void> {
       for (const [name, value] of Object.entries(overrides)) {
-        const secret = variables.all.get(name)?.secret ?? false
-        variables.all.set(name, { value, secret, source: 'environment' })
+        const secret = variables.all.get(name)?.secret ?? LOOKS_SECRET.test(name)
+        const literal = value.includes('{{')
+        const next: VariableValue = { value, secret, literal, source: 'environment' }
+        variables.all.set(name, next)
+        noteSecret(next)
       }
       for (const { name, value } of changes) {
         if (value === null) {
@@ -130,7 +150,8 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
         logs.push('No environment is selected, so pm.environment changes were not saved.')
         return
       }
-      await environments.apply(variables.activeId, changes)
+      const rejected = await environments.apply(variables.activeId, changes)
+      if (rejected) logs.push(`${rejected} variable change(s) were invalid or over the limit.`)
       variablesChanged = true
     }
 
@@ -184,7 +205,7 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
       unresolved = filled.unresolved
       const prepared = prepareRequest(filled.draft, readFile, userAgent)
       attempted = {
-        url: recordedUrl(effective.url, variables.all),
+        url: recordedUrl(effective.url, variables.all, secrets),
         method: prepared.method,
         at: performance.now()
       }
@@ -194,6 +215,9 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
         verifyTls: draft.options.verifyTls,
         secretHeaders: [
           ...filled.secretHeaders,
+          ...prepared.headers
+            .filter(([, value]) => [...secrets].some((secret) => value.includes(secret)))
+            .map(([name]) => name),
           ...(filled.draft.auth.type === 'apikey' && filled.draft.auth.apiKeyIn === 'header'
             ? [filled.draft.auth.apiKeyName]
             : [])

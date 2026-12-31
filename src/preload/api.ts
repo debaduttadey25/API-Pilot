@@ -52,7 +52,7 @@ export interface ApiPilotBridge {
   }
   collections: {
     /** Both show a file dialog; null or false means the user cancelled. */
-    import: (workspaceId: string) => Promise<IpcResult<ImportSummary | null>>
+    import: (workspaceId: string, includeScripts: boolean) => Promise<IpcResult<ImportSummary | null>>
     export: (collectionId: string, includeSecrets: boolean) => Promise<IpcResult<boolean>>
   }
   files: {

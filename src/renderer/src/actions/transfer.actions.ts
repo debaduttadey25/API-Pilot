@@ -31,10 +31,10 @@ export function importCurl(command: string): void {
   })
 }
 
-export async function importPostman(): Promise<void> {
+export async function importPostman(includeScripts: boolean): Promise<void> {
   try {
     const { workspaceId } = useLibraryStore.getState().library!
-    const summary = await unwrap(window.apiPilot.collections.import(workspaceId))
+    const summary = await unwrap(window.apiPilot.collections.import(workspaceId, includeScripts))
     if (!summary) return
     await useLibraryStore.getState().load()
     const count = `${summary.requests} request${summary.requests === 1 ? '' : 's'}`

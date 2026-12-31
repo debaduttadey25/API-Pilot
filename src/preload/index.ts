@@ -41,7 +41,8 @@ const bridge: ApiPilotBridge = {
     clear: (workspaceId) => ipcRenderer.invoke(IpcChannel.HistoryClear, { workspaceId })
   },
   collections: {
-    import: (workspaceId) => ipcRenderer.invoke(IpcChannel.CollectionImport, { workspaceId }),
+    import: (workspaceId, includeScripts) =>
+      ipcRenderer.invoke(IpcChannel.CollectionImport, { workspaceId, includeScripts }),
     export: (collectionId, includeSecrets) =>
       ipcRenderer.invoke(IpcChannel.CollectionExport, { collectionId, includeSecrets })
   },

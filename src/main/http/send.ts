@@ -2,6 +2,7 @@ import http from 'node:http'
 import https from 'node:https'
 import type { Readable } from 'node:stream'
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib'
+import { SECRET_HEADER } from '../../shared/draft'
 import type { HttpResponse } from '../../shared/response'
 import type { PreparedRequest } from './build'
 import { RequestFailure } from './errors'
@@ -9,7 +10,6 @@ import { RequestFailure } from './errors'
 export const MAX_BODY_BYTES = 10 * 1024 * 1024
 const MAX_REDIRECTS = 10
 const MAX_IMAGE_PREVIEW_BYTES = 5 * 1024 * 1024
-const SENSITIVE_HEADERS = ['authorization', 'cookie', 'proxy-authorization']
 
 export interface SendOptions {
   signal: AbortSignal
@@ -71,7 +71,10 @@ async function readBody(
   response: http.IncomingMessage,
   signal: AbortSignal
 ): Promise<{ data: Buffer; truncated: boolean }> {
+  // A 204, 304 or empty reply may still claim to be compressed.
+  let received = 0
   const stream = decoded(response)
+  if (stream !== response) response.on('data', (chunk: Buffer) => (received += chunk.length))
   const abort = (): void => void stream.destroy(signal.reason as Error)
   signal.addEventListener('abort', abort, { once: true })
   const chunks: Buffer[] = []
@@ -84,6 +87,9 @@ async function readBody(
       // Leaving the loop destroys the stream, which stops the download.
       if (chunk.length > room) return { data: Buffer.concat(chunks), truncated: true }
     }
+  } catch (error) {
+    const empty = stream !== response && received === 0 && response.complete
+    if (!empty || signal.aborted) throw error
   } finally {
     signal.removeEventListener('abort', abort)
     if (stream !== response && !response.complete) response.destroy()
@@ -127,8 +133,10 @@ function redirectTarget(
   }
   // Credentials must not follow a redirect to somewhere else.
   if (url.origin !== request.url.origin) {
-    const drop = new Set([...SENSITIVE_HEADERS, ...secretHeaders.map((n) => n.toLowerCase())])
-    headers = headers.filter(([name]) => !drop.has(name.toLowerCase()))
+    const drop = new Set(secretHeaders.map((n) => n.toLowerCase()))
+    headers = headers.filter(
+      ([name]) => !SECRET_HEADER.test(name) && !drop.has(name.toLowerCase())
+    )
   }
   headers = headers.filter(([name]) => name.toLowerCase() !== 'host')
   return { method, url, body, headers }

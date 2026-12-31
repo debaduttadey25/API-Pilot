@@ -6,12 +6,16 @@ import { clearHistory, deleteHistory, openHistory, rerunHistory } from '@/action
 import { EmptyState } from '@/components/EmptyState'
 import { IconButton } from '@/components/IconButton'
 import { OptionSelect } from '@/components/request/OptionSelect'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatDuration, statusTone } from '@/lib/format'
 import { dayLabel, filterHistory } from '@/lib/history'
 import { METHOD_COLOR } from '@/lib/method'
 import { cn } from '@/lib/utils'
 import { useHistoryStore } from '@/stores/history.store'
+
+/** Drawing all 500 rows at once makes typing in the search box lag. */
+const PAGE = 100
 
 const TONE = {
   success: 'text-success',
@@ -55,6 +59,7 @@ export function HistoryPanel() {
   const entries = useHistoryStore((s) => s.entries)
   const [search, setSearch] = useState('')
   const [method, setMethod] = useState<HistoryEntry['method'] | 'all'>('all')
+  const [limit, setLimit] = useState(PAGE)
 
   if (entries.length === 0) {
     return (
@@ -64,7 +69,7 @@ export function HistoryPanel() {
 
   const shown = filterHistory(entries, search, method)
   const days = new Map<string, HistoryEntry[]>()
-  for (const entry of shown) {
+  for (const entry of shown.slice(0, limit)) {
     const day = dayLabel(entry.executedAt)
     days.set(day, [...(days.get(day) ?? []), entry])
   }
@@ -105,6 +110,11 @@ export function HistoryPanel() {
             </ul>
           </section>
         ))}
+        {shown.length > limit && (
+          <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setLimit(limit + PAGE)}>
+            Show more ({shown.length - limit} left)
+          </Button>
+        )}
       </div>
     </div>
   )
