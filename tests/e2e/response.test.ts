@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, type Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { closeApp } from './app'
 import { PNG, startServer, type TestServer } from '../unit/helpers'
 
 let app: ElectronApplication
@@ -32,7 +33,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await app?.close()
+  await closeApp(app)
   await server?.close()
   rmSync(dir, { recursive: true, force: true })
 })

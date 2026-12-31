@@ -1,8 +1,13 @@
-import { app, BrowserWindow, Menu } from 'electron'
+import { app, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'node:path'
+import { openDatabase } from './database/connection'
+import { registerLibraryIpc } from './ipc/library.ipc'
 import { registerAppIpc } from './ipc/app.ipc'
 import { registerRequestIpc } from './ipc/request.ipc'
 import { registerResponseIpc } from './ipc/response.ipc'
+import { osSecretCodec } from './services/codec'
+import { pickedFiles } from './services/files'
+import { createLibraryService } from './services/library.service'
 import { handleAppProtocol, registerAppScheme } from './protocol'
 import { hardenSession, installSecurityGuards } from './security/guards'
 import { isTrustedUrl } from './security/policy'
@@ -37,6 +42,21 @@ if (!app.requestSingleInstanceLock()) {
     registerAppIpc(isTrustedSender)
     const requests = registerRequestIpc(isTrustedSender)
     registerResponseIpc(isTrustedSender, requests.received)
+
+    const databasePath = join(app.getPath('userData'), 'api-pilot.db')
+    try {
+      const db = openDatabase(databasePath)
+      app.on('will-quit', () => db.close())
+      registerLibraryIpc(isTrustedSender, createLibraryService(db, osSecretCodec, pickedFiles))
+    } catch (error) {
+      // The file is left untouched so nothing saved in it is lost.
+      dialog.showErrorBox(
+        'API Pilot could not open its database',
+        `${databasePath}\n\n${(error as Error).message}`
+      )
+      app.exit(1)
+      return
+    }
     createMainWindow(devServerUrl)
 
     app.on('activate', () => {

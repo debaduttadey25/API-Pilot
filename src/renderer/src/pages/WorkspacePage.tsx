@@ -4,6 +4,7 @@ import { useGroupRef } from 'react-resizable-panels'
 import { IconButton } from '@/components/IconButton'
 import { RequestTabs } from '@/components/request/RequestTabs'
 import { UrlBar } from '@/components/request/UrlBar'
+import { RequestTitle } from '@/components/request/RequestTitle'
 import { ResponsePanel } from '@/components/response/ResponsePanel'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { useUiStore } from '@/stores/ui.store'
@@ -34,7 +35,7 @@ export function WorkspacePage() {
       <ResizablePanel id="request" minSize="20%">
         <section aria-label="Request" className="flex h-full flex-col">
           <header className="flex h-9 shrink-0 items-center justify-between border-b pr-1 pl-3">
-            <h2 className="text-xs font-semibold text-muted-foreground">Request</h2>
+            <RequestTitle />
             <IconButton
               label={stacked ? 'Split side by side' : 'Split top and bottom'}
               className="size-7"

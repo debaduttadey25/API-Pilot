@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { COMMANDS, SEARCH_SHORTCUT } from '@/lib/commands'
 import { matchesShortcut } from '@/lib/shortcuts'
+import { useModalStore } from '@/stores/modal.store'
 import { useUiStore } from '@/stores/ui.store'
 
 export function useGlobalShortcuts(): void {
@@ -8,6 +9,11 @@ export function useGlobalShortcuts(): void {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.repeat) return
       const { dialog, setDialog } = useUiStore.getState()
+      if (useModalStore.getState().modal) {
+        // Still swallow Ctrl+S and friends so editors underneath do not act on them.
+        if (event.ctrlKey && event.key.toLowerCase() === 's') event.preventDefault()
+        return
+      }
 
       if (matchesShortcut(event, SEARCH_SHORTCUT)) {
         event.preventDefault()

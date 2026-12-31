@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import type { IpcResult } from '../../shared/ipc'
+import { UserError } from '../errors'
 
 /**
  * The checks every IPC call goes through: trusted sender, valid input, contained errors.
@@ -21,7 +22,10 @@ export function createInvoker<TInput, TOutput>(
     }
     try {
       return { ok: true, data: await run(parsed.data) }
-    } catch {
+    } catch (error) {
+      if (error instanceof UserError) {
+        return { ok: false, error: { code: 'REJECTED', message: error.message } }
+      }
       console.error(`IPC handler failed: ${channel}`)
       return { ok: false, error: { code: 'INTERNAL', message: 'Something went wrong.' } }
     }

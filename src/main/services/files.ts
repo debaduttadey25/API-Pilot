@@ -15,6 +15,18 @@ export function registerFile(path: string): PickedFile {
   return { token, name: basename(path), size: statSync(path).size }
 }
 
+export const pickedFiles = {
+  pathFor: (token: string): string | undefined => picked.get(token),
+  /** Re-registers a saved path. A file that has since gone has to be chosen again. */
+  register(path: string): string | undefined {
+    try {
+      return registerFile(path).token
+    } catch {
+      return undefined
+    }
+  }
+}
+
 export function readPickedFile(token: string): FileContent {
   const path = picked.get(token)
   if (!path) throw new RequestFailure('FILE', 'Choose the file again.')

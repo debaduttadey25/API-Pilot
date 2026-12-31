@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog } from 'electron'
 import { join } from 'node:path'
 import { APP_ENTRY_URL } from './security/policy'
 
@@ -28,6 +28,18 @@ export function createMainWindow(devServerUrl?: string): BrowserWindow {
   })
 
   window.once('ready-to-show', () => window.show())
+
+  // The renderer blocks unloading while there are unsaved changes.
+  window.webContents.on('will-prevent-unload', (event) => {
+    const choice = dialog.showMessageBoxSync(window, {
+      type: 'warning',
+      message: 'You have unsaved changes.',
+      buttons: ['Keep editing', 'Discard changes'],
+      defaultId: 0,
+      cancelId: 0
+    })
+    if (choice === 1) event.preventDefault()
+  })
 
   if (!app.isPackaged) {
     window.webContents.on('before-input-event', (_event, input) => {

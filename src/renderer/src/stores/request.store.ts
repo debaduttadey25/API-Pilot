@@ -5,9 +5,18 @@ import { newDraft } from '@/lib/request'
 import { paramsFromUrl, urlWithParams } from '@/lib/url'
 import { requestService } from '@/services/request.service'
 
-/** The request being edited. Held in memory only until Phase 5 adds storage. */
+export interface SavedRef {
+  id: string
+  name: string
+}
+
+/** The request being edited, and which saved request it came from. */
 interface RequestState {
   draft: RequestDraft
+  /** Null while the request has never been saved. */
+  saved: SavedRef | null
+  /** The draft as last saved or opened; differing from it means unsaved changes. */
+  baseline: string
   /** Set while a request is in flight. */
   requestId: string | null
   result: SendResult | null
@@ -21,10 +30,22 @@ interface RequestState {
   setParams: (params: KeyValue[]) => void
   send: () => Promise<void>
   cancel: () => Promise<void>
+  /** Replaces the editor contents, dropping any response on screen. */
+  replace: (draft: RequestDraft, saved: SavedRef | null) => void
+  markSaved: (draft: RequestDraft, saved: SavedRef) => void
+  /** The saved copy was deleted: keep the text, but treat it as unsaved. */
+  detach: () => void
 }
+
+const EMPTY = JSON.stringify(newDraft())
+
+export const isDirty = (state: Pick<RequestState, 'draft' | 'baseline'>): boolean =>
+  JSON.stringify(state.draft) !== state.baseline
 
 export const useRequestStore = create<RequestState>()((set, get) => ({
   draft: newDraft(),
+  saved: null,
+  baseline: EMPTY,
   requestId: null,
   result: null,
   resultId: null,
@@ -42,16 +63,33 @@ export const useRequestStore = create<RequestState>()((set, get) => ({
     set({ requestId, result: null, resultId: requestId, failure: null })
     try {
       const reply = await requestService.send({ requestId, draft: get().draft })
+      // The editor may have moved on to another request while this one was in flight.
+      if (get().requestId !== requestId) return
       set(reply.ok ? { result: reply.data } : { failure: reply.error.message })
     } catch {
-      set({ failure: 'The request could not be sent.' })
+      if (get().requestId === requestId) set({ failure: 'The request could not be sent.' })
     } finally {
-      set({ requestId: null })
+      if (get().requestId === requestId) set({ requestId: null })
     }
   },
 
   cancel: async () => {
     const { requestId } = get()
     if (requestId) await requestService.cancel(requestId)
-  }
+  },
+
+  replace: (draft, saved) => {
+    void get().cancel()
+    set({
+      draft,
+      saved,
+      baseline: saved ? JSON.stringify(draft) : EMPTY,
+      requestId: null,
+      result: null,
+      resultId: null,
+      failure: null
+    })
+  },
+  markSaved: (draft, saved) => set({ saved, baseline: JSON.stringify(draft) }),
+  detach: () => set({ saved: null, baseline: EMPTY })
 }))

@@ -22,7 +22,7 @@ See [docs/architecture.md](docs/architecture.md).
 - [x] 2. Layout and navigation
 - [x] 3. HTTP request builder
 - [x] 4. Response viewer
-- [ ] 5. SQLite persistence and collections
+- [x] 5. SQLite persistence and collections
 - [ ] 6. Environments and authorization
 - [ ] 7. History
 - [ ] 8. Import and export
@@ -33,11 +33,14 @@ See [docs/architecture.md](docs/architecture.md).
 
 | Keys | Action |
 | --- | --- |
-| Ctrl+K | Search commands |
+| Ctrl+K | Search saved requests and commands |
 | Ctrl+B | Show or hide the sidebar |
 | Ctrl+H | Open history |
 | Ctrl+, | Settings |
 | Ctrl+Enter | Send request |
+| Ctrl+S | Save request |
+| Ctrl+N | New request |
+| Ctrl+Shift+N | New collection |
 | Ctrl+L | Focus the URL |
 | Ctrl+F | Search in the response (or in the editor you are typing in) |
 
@@ -59,9 +62,21 @@ pm.test('has an id', () => pm.expect(pm.response.json()).to.have.property('id'))
 `pm.response` has `code`, `status`, `responseTime`, `headers`, `text()` and `json()`.
 This is a subset of Postman's API.
 
+## Your data
+
+Workspaces, collections and requests are stored in SQLite at
+`%APPDATA%\API Pilot\api-pilot.db`. To back it up, close the app and copy that file.
+
+Bearer tokens, passwords, API key values and the `Authorization`, `Cookie`, `X-API-Key`,
+`Api-Key` and `X-Auth-Token` headers are encrypted with your Windows account. They cannot be
+read on another computer or account.
+
+Everything else is stored as plain text, **including secrets typed into the URL, parameters,
+body or scripts**.
+
 ## Current limits
 
-- Requests are not saved yet: closing the app clears the editor (Phase 5).
+- An unsaved request is not restored after a restart; the app asks before discarding it.
 - `{{variables}}` are not substituted yet (Phase 6).
 - Response bodies are cut off at 10 MB (download saves only that part); uploads are limited to 100 MB.
 - Cookies are shown but not stored or sent back, and cookies set during a redirect are not listed.

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, type Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { closeApp } from './app'
 
 let app: ElectronApplication
 let page: Page
@@ -22,7 +23,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await app?.close()
+  await closeApp(app)
   rmSync(userData, { recursive: true, force: true })
 })
 
@@ -38,7 +39,7 @@ describe('application shell', () => {
       process: typeof (globalThis as Record<string, unknown>)['process'],
       bridge: Object.keys((globalThis as unknown as { apiPilot: object }).apiPilot)
     }))
-    expect(globals).toEqual({ require: 'undefined', process: 'undefined', bridge: ['app', 'request', 'response', 'clipboard', 'files'] })
+    expect(globals).toEqual({ require: 'undefined', process: 'undefined', bridge: ['app', 'request', 'response', 'clipboard', 'library', 'saved', 'files'] })
   })
 
 })
@@ -72,7 +73,7 @@ describe('layout and navigation', () => {
 
   it('runs a command from search', async () => {
     await page.keyboard.press('Control+k')
-    await page.getByPlaceholder('Search commands…').fill('variab')
+    await page.getByPlaceholder('Search requests and commands…').fill('variab')
     await page.screenshot({ path: 'test-results/search.png' })
     await page.keyboard.press('Enter')
     await page.getByRole('dialog').waitFor({ state: 'detached' })

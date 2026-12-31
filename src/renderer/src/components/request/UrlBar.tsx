@@ -1,5 +1,7 @@
 import { HTTP_METHODS, type HttpMethod } from '@shared/request'
-import { SendHorizontal, X } from 'lucide-react'
+import { Save, SendHorizontal, X } from 'lucide-react'
+import { saveRequest } from '@/actions/library.actions'
+import { IconButton } from '@/components/IconButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -10,16 +12,9 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { URL_INPUT_ID } from '@/lib/layout'
+import { METHOD_COLOR } from '@/lib/method'
 import { cn } from '@/lib/utils'
 import { useRequestStore } from '@/stores/request.store'
-
-const METHOD_COLOR: Record<HttpMethod, string> = {
-  GET: 'text-success',
-  POST: 'text-warning',
-  PUT: 'text-primary',
-  PATCH: 'text-primary',
-  DELETE: 'text-destructive'
-}
 
 export function UrlBar() {
   const method = useRequestStore((s) => s.draft.method)
@@ -65,6 +60,9 @@ export function UrlBar() {
           <SendHorizontal /> Send
         </Button>
       )}
+      <IconButton type="button" variant="outline" label="Save request" onClick={() => void saveRequest()}>
+        <Save />
+      </IconButton>
     </form>
   )
 }

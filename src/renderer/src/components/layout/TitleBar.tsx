@@ -1,5 +1,6 @@
 import { Search, Send, Settings } from 'lucide-react'
 import { IconButton } from '@/components/IconButton'
+import { WorkspaceSelector } from '@/components/layout/WorkspaceSelector'
 import { Button } from '@/components/ui/button'
 import { SEARCH_SHORTCUT } from '@/lib/commands'
 import { formatShortcut } from '@/lib/shortcuts'
@@ -16,6 +17,7 @@ export function TitleBar() {
           <Send className="size-3.5" aria-hidden />
         </span>
         <span className="font-semibold tracking-tight">API Pilot</span>
+        <WorkspaceSelector />
       </div>
 
       <Button

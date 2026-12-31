@@ -1,4 +1,5 @@
-import { Columns2, Link, PanelLeft, RotateCcw, Search, SendHorizontal, Settings, X, type LucideIcon } from 'lucide-react'
+import { Columns2, FilePlus, FolderPlus, Link, Save, PanelLeft, RotateCcw, Search, SendHorizontal, Settings, X, type LucideIcon } from 'lucide-react'
+import { newCollection, newRequest, saveRequest } from '@/actions/library.actions'
 import { useRequestStore } from '@/stores/request.store'
 import { useUiStore } from '@/stores/ui.store'
 import { openResponseSearch } from './editor'
@@ -28,6 +29,21 @@ export const COMMANDS: readonly Command[] = [
     icon: SendHorizontal,
     shortcut: { key: 'Enter' },
     run: () => void useRequestStore.getState().send()
+  },
+  { id: 'new-request', label: 'New request', icon: FilePlus, shortcut: { key: 'n' }, run: newRequest },
+  {
+    id: 'save-request',
+    label: 'Save request',
+    icon: Save,
+    shortcut: { key: 's' },
+    run: () => void saveRequest()
+  },
+  {
+    id: 'new-collection',
+    label: 'New collection',
+    icon: FolderPlus,
+    shortcut: { key: 'n', shift: true },
+    run: newCollection
   },
   {
     id: 'cancel-request',

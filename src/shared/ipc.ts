@@ -5,7 +5,15 @@ export const IpcChannel = {
   RequestCancel: 'request:cancel',
   FilePick: 'file:pick',
   ResponseSave: 'response:save',
-  ClipboardWrite: 'clipboard:write'
+  ClipboardWrite: 'clipboard:write',
+  LibraryLoad: 'library:load',
+  LibraryCreate: 'library:create',
+  LibraryRename: 'library:rename',
+  LibraryDelete: 'library:delete',
+  SavedGet: 'saved:get',
+  SavedCreate: 'saved:create',
+  SavedUpdate: 'saved:update',
+  SavedMove: 'saved:move'
 } as const
 
 export type IpcChannel = (typeof IpcChannel)[keyof typeof IpcChannel]
@@ -17,7 +25,7 @@ export interface AppInfo {
   versions: { electron: string; chrome: string; node: string }
 }
 
-export type IpcErrorCode = 'FORBIDDEN' | 'INVALID_INPUT' | 'INTERNAL'
+export type IpcErrorCode = 'FORBIDDEN' | 'INVALID_INPUT' | 'REJECTED' | 'INTERNAL'
 
 /** Handlers never reject across the bridge; failures are returned as data. */
 export type IpcResult<T> =

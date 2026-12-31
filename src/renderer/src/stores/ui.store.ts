@@ -18,7 +18,13 @@ interface UiState {
   dialog: DialogId | null
   /** Kept between sends, so the same view stays open. */
   responseTab: ResponseTab
+  workspaceId: string | null
+  /** IDs of open collections and folders. */
+  expanded: string[]
 
+  setWorkspaceId: (id: string) => void
+  toggleExpanded: (id: string) => void
+  expand: (ids: string[]) => void
   setResponseTab: (tab: ResponseTab) => void
   showSection: (section: SectionId) => void
   /** Activity bar behaviour: picking the open section again hides the sidebar. */
@@ -42,6 +48,15 @@ export const useUiStore = create<UiState>()(
       layoutResetCount: 0,
       dialog: null,
       responseTab: 'pretty',
+      workspaceId: null,
+      expanded: [],
+
+      setWorkspaceId: (workspaceId) => set({ workspaceId }),
+      toggleExpanded: (id) =>
+        set(({ expanded }) => ({
+          expanded: expanded.includes(id) ? expanded.filter((e) => e !== id) : [...expanded, id]
+        })),
+      expand: (ids) => set(({ expanded }) => ({ expanded: [...new Set([...expanded, ...ids])] })),
 
       setResponseTab: (responseTab) => set({ responseTab }),
 
@@ -76,7 +91,9 @@ export const useUiStore = create<UiState>()(
         sidebarVisible: state.sidebarVisible,
         sidebarWidth: state.sidebarWidth,
         splitOrientation: state.splitOrientation,
-        requestPanePercent: state.requestPanePercent
+        requestPanePercent: state.requestPanePercent,
+        workspaceId: state.workspaceId,
+        expanded: state.expanded
       })
     }
   )

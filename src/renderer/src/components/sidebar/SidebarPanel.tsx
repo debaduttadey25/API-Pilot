@@ -1,4 +1,5 @@
 import { EmptyState } from '@/components/EmptyState'
+import { CollectionsPanel } from '@/components/sidebar/CollectionsPanel'
 import { SECTIONS } from '@/lib/sections'
 import { useUiStore } from '@/stores/ui.store'
 
@@ -15,11 +16,15 @@ export function SidebarPanel() {
         {section.label}
       </h2>
       <div className="min-h-0 flex-1 overflow-auto">
-        <EmptyState
-          icon={section.icon}
-          title={section.emptyTitle}
-          description={section.emptyDescription}
-        />
+        {section.id === 'collections' ? (
+          <CollectionsPanel />
+        ) : (
+          <EmptyState
+            icon={section.icon}
+            title={section.emptyTitle}
+            description={section.emptyDescription}
+          />
+        )}
       </div>
     </aside>
   )
