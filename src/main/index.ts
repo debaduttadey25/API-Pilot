@@ -1,0 +1,41 @@
+import { app, BrowserWindow, Menu } from 'electron'
+import { join } from 'node:path'
+import { registerAppIpc } from './ipc/app.ipc'
+import { handleAppProtocol, registerAppScheme } from './protocol'
+import { hardenSession, installSecurityGuards } from './security/guards'
+import { isTrustedUrl } from './security/policy'
+import { createMainWindow } from './window'
+
+// Only honoured in unpackaged builds, so an env var cannot redirect a shipped app.
+const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
+
+registerAppScheme()
+installSecurityGuards(devServerUrl)
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    const [window] = BrowserWindow.getAllWindows()
+    if (!window) return
+    if (window.isMinimized()) window.restore()
+    window.focus()
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+
+  void app.whenReady().then(() => {
+    // The default menu's accelerators would collide with the app's shortcuts.
+    Menu.setApplicationMenu(null)
+    hardenSession(devServerUrl)
+    handleAppProtocol(join(__dirname, '../renderer'))
+    registerAppIpc((url) => isTrustedUrl(url, devServerUrl))
+    createMainWindow(devServerUrl)
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createMainWindow(devServerUrl)
+    })
+  })
+}
