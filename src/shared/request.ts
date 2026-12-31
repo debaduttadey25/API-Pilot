@@ -56,7 +56,9 @@ export const sendRequestSchema = z.object({
   context: z
     .object({
       workspaceId: z.string().min(1).max(100),
-      environmentId: z.string().min(1).max(100).nullable()
+      environmentId: z.string().min(1).max(100).nullable(),
+      /** The saved request being run, for history. */
+      savedId: z.string().min(1).max(100).nullish()
     })
     .optional()
 })

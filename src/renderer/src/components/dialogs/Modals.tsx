@@ -169,8 +169,9 @@ function Content({ modal }: { modal: Modal }) {
 export function Modals() {
   const modal = useModalStore((s) => s.modal)
   const close = useModalStore((s) => s.close)
+  const instance = useModalStore((s) => s.instance)
   return (
-    <Dialog open={modal !== null} onOpenChange={(open) => !open && close()}>
+    <Dialog key={instance} open={modal !== null} onOpenChange={(open) => !open && close()}>
       <DialogContent
         className={modal?.type === 'variables' ? 'sm:max-w-3xl' : 'sm:max-w-md'}
         showCloseButton={false}

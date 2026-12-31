@@ -10,6 +10,8 @@ export type Modal =
 
 interface ModalState {
   modal: Modal | null
+  /** Changes with every dialog, so one that is still fading out cannot dismiss the next. */
+  instance: number
   /** Set once there are edits that a stray click or Escape should not lose. */
   locked: boolean
   lock: () => void
@@ -19,8 +21,9 @@ interface ModalState {
 
 export const useModalStore = create<ModalState>()((set) => ({
   modal: null,
+  instance: 0,
   locked: false,
   lock: () => set({ locked: true }),
-  open: (modal) => set({ modal, locked: false }),
+  open: (modal) => set(({ instance }) => ({ modal, locked: false, instance: instance + 1 })),
   close: () => set({ modal: null, locked: false })
 }))

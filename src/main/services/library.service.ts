@@ -10,18 +10,11 @@ import type {
   SavedRequest,
   Workspace
 } from '../../shared/library'
-import type { MultipartField, RequestDraft } from '../../shared/request'
+import type { RequestDraft } from '../../shared/request'
 import { transaction } from '../database/connection'
 import { UserError } from '../errors'
-import { mapSecrets, type SecretCodec } from './secrets'
-
-/** Keeps upload paths in main: they are stored on disk but never sent to the renderer. */
-export interface FileRegistry {
-  pathFor: (token: string) => string | undefined
-  register: (path: string) => string | undefined
-}
-
-type StoredField = Omit<MultipartField, 'fileToken'> & { filePath?: string }
+import { createDraftStorage, type FileRegistry } from './drafts'
+import type { SecretCodec } from './secrets'
 
 const TABLES: Record<NodeKind, string> = {
   workspace: 'workspaces',
@@ -82,25 +75,7 @@ export function createLibraryService(db: DatabaseSync, codec: SecretCodec, files
     }
   }
 
-  async function serialize(draft: RequestDraft): Promise<string> {
-    const sealed = await mapSecrets(draft, codec.encrypt)
-    const multipart = sealed.body.multipart.map(({ fileToken, ...field }): StoredField => ({
-      ...field,
-      filePath: fileToken ? files.pathFor(fileToken) : undefined
-    }))
-    return JSON.stringify({ ...sealed, body: { ...sealed.body, multipart } })
-  }
-
-  async function deserialize(data: string): Promise<RequestDraft> {
-    const stored = JSON.parse(data) as RequestDraft
-    const multipart = (stored.body.multipart as StoredField[]).map(
-      ({ filePath, ...field }): MultipartField => ({
-        ...field,
-        fileToken: filePath ? files.register(filePath) : undefined
-      })
-    )
-    return mapSecrets({ ...stored, body: { ...stored.body, multipart } }, codec.decrypt)
-  }
+  const { serialize, deserialize } = createDraftStorage(codec, files)
 
   function workspaces(): Workspace[] {
     const query = 'SELECT id, name FROM workspaces ORDER BY created_at, rowid'

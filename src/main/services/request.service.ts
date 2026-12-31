@@ -1,7 +1,13 @@
 import type { RequestDraft, SendRequestInput } from '../../shared/request'
 import type { RequestError, SendResult } from '../../shared/response'
-import { effectiveVariables, type Environments, type VariableValue } from '../../shared/variables'
+import {
+  effectiveVariables,
+  interpolate,
+  type Environments,
+  type VariableValue
+} from '../../shared/variables'
 import { substitute } from '../http/substitute'
+import type { Execution } from './history.service'
 import type { VariableChange } from './environment.service'
 import { prepareRequest, type FileContent } from '../http/build'
 import { RequestFailure, toRequestError } from '../http/errors'
@@ -19,6 +25,7 @@ interface Dependencies {
   userAgent: string
   /** Built file of scripting/worker.ts. */
   scriptWorker: string
+  history?: { record: (execution: Execution) => Promise<void> }
   environments?: {
     load: (workspaceId: string) => Promise<Environments>
     apply: (environmentId: string, changes: VariableChange[]) => Promise<void>
@@ -57,7 +64,7 @@ function applyScript(draft: RequestDraft, view: ScriptRequest): RequestDraft {
   }
 }
 
-export function createRequestService({ readFile, userAgent, scriptWorker, environments }: Dependencies) {
+export function createRequestService({ readFile, userAgent, scriptWorker, environments, history }: Dependencies) {
   const running = new Map<string, AbortController>()
   /** Only the response on screen can be saved, so only one is kept. */
   let received: (ReceivedBody & { requestId: string }) | undefined
@@ -77,6 +84,15 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
       environmentOnly,
       activeId: active?.id ?? null
     }
+  }
+
+  /** The URL as sent, but safe to store: no secret variables and no password. */
+  function recordedUrl(template: string, variables: Map<string, VariableValue>): string {
+    const filled = interpolate(template, (name) => {
+      const found = variables.get(name)
+      return found && (found.secret ? '••••••' : found.value)
+    })
+    return filled.replace(/^([a-z][a-z0-9+.-]*:\/\/[^/?#@]*?):[^/?#@]*@/i, '$1:••••••@')
   }
 
   async function execute(
@@ -140,11 +156,38 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
     }
 
     let unresolved: string[] = []
+    /** Set once the request is ready to go out; only those are history. */
+    let attempted: { url: string; method: string; at: number } | undefined
+
+    async function remember(status: number | null, error: RequestError['code'] | null, ms?: number) {
+      if (!attempted || !context || !history) return
+      try {
+        await history.record({
+          workspaceId: context.workspaceId,
+          savedId: context.savedId ?? null,
+          method: attempted.method,
+          url: attempted.url,
+          status,
+          durationMs: ms ?? Math.round(performance.now() - attempted.at),
+          error,
+          draft
+        })
+      } catch {
+        // A history problem must never cost the user their response.
+        logs.push('This request could not be added to history.')
+      }
+    }
+
     try {
       signal.throwIfAborted()
       const filled = substitute(effective, variables.all)
       unresolved = filled.unresolved
       const prepared = prepareRequest(filled.draft, readFile, userAgent)
+      attempted = {
+        url: recordedUrl(effective.url, variables.all),
+        method: prepared.method,
+        at: performance.now()
+      }
       const { response, data } = await sendHttp(prepared, {
         signal,
         followRedirects: draft.options.followRedirects,
@@ -158,6 +201,7 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
       })
       const fileName = suggestFileName(response.headers, response.finalUrl)
       received = { requestId, data, fileName }
+      await remember(response.status, null, response.timeMs)
 
       if (!draft.testScript.trim()) {
         return { ok: true, response, tests: [], logs, unresolved, variablesChanged }
@@ -182,9 +226,12 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
     } catch (error) {
       // An abort surfaces as a generic AbortError; the reason says why it happened.
       const cause = signal.aborted ? signal.reason : error
+      const failure = toRequestError(cause)
+      // A failure in the test script comes after the request was already recorded.
+      if (!received || received.requestId !== requestId) await remember(null, failure.code)
       return {
         ok: false,
-        error: toRequestError(cause),
+        error: failure,
         tests: [],
         logs,
         unresolved,

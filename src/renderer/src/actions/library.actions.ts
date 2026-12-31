@@ -28,7 +28,7 @@ async function run(task: () => Promise<unknown>, workspaceId?: string): Promise<
 }
 
 /** Asks before throwing away unsaved work. */
-function guardUnsaved(then: () => void): void {
+export function guardUnsaved(then: () => void): void {
   if (!isDirty(editor())) return then()
   modal().open({
     type: 'confirm',

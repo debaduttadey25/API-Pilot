@@ -1,6 +1,6 @@
-import { EmptyState } from '@/components/EmptyState'
 import { CollectionsPanel } from '@/components/sidebar/CollectionsPanel'
 import { EnvironmentsPanel } from '@/components/sidebar/EnvironmentsPanel'
+import { HistoryPanel } from '@/components/sidebar/HistoryPanel'
 import { VariablesPanel } from '@/components/sidebar/VariablesPanel'
 import { SECTIONS } from '@/lib/sections'
 import { useUiStore } from '@/stores/ui.store'
@@ -21,13 +21,7 @@ export function SidebarPanel() {
         {section.id === 'collections' && <CollectionsPanel />}
         {section.id === 'environments' && <EnvironmentsPanel />}
         {section.id === 'variables' && <VariablesPanel />}
-        {section.id === 'history' && (
-          <EmptyState
-            icon={section.icon}
-            title={section.emptyTitle}
-            description={section.emptyDescription}
-          />
-        )}
+        {section.id === 'history' && <HistoryPanel />}
       </div>
     </aside>
   )

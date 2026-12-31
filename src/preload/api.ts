@@ -1,3 +1,4 @@
+import type { HistoryDetail, HistoryEntry } from '../shared/history'
 import type { AppInfo, IpcResult } from '../shared/ipc'
 import type {
   CreateNodeInput,
@@ -41,6 +42,12 @@ export interface ApiPilotBridge {
   environments: {
     load: (workspaceId: string) => Promise<IpcResult<Environments>>
     saveVariables: (environmentId: string, variables: Variable[]) => Promise<IpcResult<void>>
+  }
+  history: {
+    list: (workspaceId: string) => Promise<IpcResult<HistoryEntry[]>>
+    get: (id: string) => Promise<IpcResult<HistoryDetail>>
+    remove: (id: string) => Promise<IpcResult<void>>
+    clear: (workspaceId: string) => Promise<IpcResult<void>>
   }
   files: {
     /** Opens the native file dialog. Resolves to null if the user closes it. */

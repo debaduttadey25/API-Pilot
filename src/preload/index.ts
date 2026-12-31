@@ -34,6 +34,12 @@ const bridge: ApiPilotBridge = {
     saveVariables: (environmentId, variables) =>
       ipcRenderer.invoke(IpcChannel.VariablesSave, { environmentId, variables })
   },
+  history: {
+    list: (workspaceId) => ipcRenderer.invoke(IpcChannel.HistoryList, { workspaceId }),
+    get: (id) => ipcRenderer.invoke(IpcChannel.HistoryGet, { id }),
+    remove: (id) => ipcRenderer.invoke(IpcChannel.HistoryDelete, { id }),
+    clear: (workspaceId) => ipcRenderer.invoke(IpcChannel.HistoryClear, { workspaceId })
+  },
   files: {
     pick: () => ipcRenderer.invoke(IpcChannel.FilePick)
   }

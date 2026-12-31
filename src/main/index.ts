@@ -2,13 +2,16 @@ import { app, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'node:path'
 import { openDatabase } from './database/connection'
 import { registerEnvironmentIpc } from './ipc/environment.ipc'
+import { registerHistoryIpc } from './ipc/history.ipc'
 import { registerLibraryIpc } from './ipc/library.ipc'
 import { registerAppIpc } from './ipc/app.ipc'
 import { registerRequestIpc } from './ipc/request.ipc'
 import { registerResponseIpc } from './ipc/response.ipc'
 import { osSecretCodec } from './services/codec'
+import { createDraftStorage } from './services/drafts'
 import { createEnvironmentService } from './services/environment.service'
 import { pickedFiles } from './services/files'
+import { createHistoryService } from './services/history.service'
 import { createLibraryService } from './services/library.service'
 import { handleAppProtocol, registerAppScheme } from './protocol'
 import { hardenSession, installSecurityGuards } from './security/guards'
@@ -49,7 +52,9 @@ if (!app.requestSingleInstanceLock()) {
       registerLibraryIpc(isTrustedSender, createLibraryService(db, osSecretCodec, pickedFiles))
       const environments = createEnvironmentService(db, osSecretCodec)
       registerEnvironmentIpc(isTrustedSender, environments)
-      const requests = registerRequestIpc(isTrustedSender, environments)
+      const history = createHistoryService(db, createDraftStorage(osSecretCodec, pickedFiles))
+      registerHistoryIpc(isTrustedSender, history)
+      const requests = registerRequestIpc(isTrustedSender, environments, history)
       registerResponseIpc(isTrustedSender, requests.received)
     } catch (error) {
       // The file is left untouched so nothing saved in it is lost.

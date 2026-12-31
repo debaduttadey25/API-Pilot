@@ -39,7 +39,7 @@ describe('application shell', () => {
       process: typeof (globalThis as Record<string, unknown>)['process'],
       bridge: Object.keys((globalThis as unknown as { apiPilot: object }).apiPilot)
     }))
-    expect(globals).toEqual({ require: 'undefined', process: 'undefined', bridge: ['app', 'request', 'response', 'clipboard', 'library', 'saved', 'environments', 'files'] })
+    expect(globals).toEqual({ require: 'undefined', process: 'undefined', bridge: ['app', 'request', 'response', 'clipboard', 'library', 'saved', 'environments', 'history', 'files'] })
   })
 
 })

@@ -5,6 +5,7 @@ import { newDraft } from '@/lib/request'
 import { paramsFromUrl, urlWithParams } from '@/lib/url'
 import { requestService } from '@/services/request.service'
 import { useEnvironmentStore } from './environment.store'
+import { useHistoryStore } from './history.store'
 import { useUiStore } from './ui.store'
 
 export interface SavedRef {
@@ -33,7 +34,8 @@ interface RequestState {
   send: () => Promise<void>
   cancel: () => Promise<void>
   /** Replaces the editor contents, dropping any response on screen. */
-  replace: (draft: RequestDraft, saved: SavedRef | null) => void
+  /** `clean` treats an unsaved draft as unchanged, for requests that can be reopened anyway. */
+  replace: (draft: RequestDraft, saved: SavedRef | null, options?: { clean: boolean }) => void
   markSaved: (draft: RequestDraft, saved: SavedRef) => void
   /** The saved copy was deleted: keep the text, but treat it as unsaved. */
   detach: () => void
@@ -66,9 +68,15 @@ export const useRequestStore = create<RequestState>()((set, get) => ({
     try {
       const { workspaceId, activeEnvironments } = useUiStore.getState()
       const context = workspaceId
-        ? { workspaceId, environmentId: activeEnvironments[workspaceId] || null }
+        ? {
+            workspaceId,
+            environmentId: activeEnvironments[workspaceId] || null,
+            savedId: get().saved?.id
+          }
         : undefined
       const reply = await requestService.send({ requestId, draft: get().draft, context })
+      // Refreshed even if the editor has moved on: the request was still sent.
+      if (workspaceId) await useHistoryStore.getState().load(workspaceId)
       if (reply.ok && reply.data.variablesChanged && workspaceId) {
         await useEnvironmentStore.getState().load(workspaceId)
       }
@@ -87,12 +95,12 @@ export const useRequestStore = create<RequestState>()((set, get) => ({
     if (requestId) await requestService.cancel(requestId)
   },
 
-  replace: (draft, saved) => {
+  replace: (draft, saved, options) => {
     void get().cancel()
     set({
       draft,
       saved,
-      baseline: saved ? JSON.stringify(draft) : EMPTY,
+      baseline: saved || options?.clean ? JSON.stringify(draft) : EMPTY,
       requestId: null,
       result: null,
       resultId: null,

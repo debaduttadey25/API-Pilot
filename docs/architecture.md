@@ -43,7 +43,7 @@ auth, body) → `http/send` (redirects, decompression, limits) → test script.
 ## Storage
 
 - `database/` holds the connection and numbered migrations (`PRAGMA user_version`). Never edit a
-  released migration; append one. The history table is used from Phase 7.
+  released migration; append one. History rows are pruned to 500 per workspace.
 - Global variables are a hidden environment (`is_global`) per workspace.
 - `services/library.service.ts` is the only code that reads or writes collections. It takes the
   encryption codec and file registry as arguments, so it is tested without Electron.
@@ -52,6 +52,12 @@ auth, body) → `http/send` (redirects, decompression, limits) → test script.
 
 In the renderer, `actions/library.actions.ts` holds the workflows (save, open, delete, unsaved
 changes) so components stay thin.
+
+## History
+
+`request.service` records a row once a request is ready to go out: the draft as written (encrypted by
+`services/drafts.ts`, shared with saved requests) plus the URL as sent with secrets masked. A failure
+to record is logged on the response and never fails the request. The list never includes drafts.
 
 ## Variables
 

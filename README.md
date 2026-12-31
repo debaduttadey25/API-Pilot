@@ -24,7 +24,7 @@ See [docs/architecture.md](docs/architecture.md).
 - [x] 4. Response viewer
 - [x] 5. SQLite persistence and collections
 - [x] 6. Environments and authorization
-- [ ] 7. History
+- [x] 7. History
 - [ ] 8. Import and export
 - [ ] 9. Testing, optimisation, security
 - [ ] 10. Windows installer
@@ -49,6 +49,12 @@ See [docs/architecture.md](docs/architecture.md).
 Write `{{NAME}}` in the URL, headers, authorization fields or body. **Global variables** apply
 across a workspace; the selected **environment** overrides them. An undefined name in the URL
 stops the request; elsewhere it is sent as written and reported above the response.
+
+## History
+
+Every request that goes out is listed per workspace, including ones that fail on the network.
+Search it, filter by method, click an entry to open it, or run it again. Entries open as unsaved
+copies, so saving one never overwrites a saved request. The newest 500 are kept; responses are not.
 
 ## Scripts
 
@@ -83,6 +89,9 @@ read on another computer or account.
 
 Variables marked **Secret** are encrypted the same way. Everything else is stored as plain text, **including secrets typed into the URL, parameters,
 body or scripts**.
+
+History stores each request as written, encrypted like a saved one, and shows the URL with secret
+variables and URL passwords masked. A token typed directly into a URL is visible there.
 
 ## Current limits
 
