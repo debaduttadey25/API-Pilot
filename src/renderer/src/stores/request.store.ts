@@ -4,6 +4,8 @@ import { create } from 'zustand'
 import { newDraft } from '@/lib/request'
 import { paramsFromUrl, urlWithParams } from '@/lib/url'
 import { requestService } from '@/services/request.service'
+import { useEnvironmentStore } from './environment.store'
+import { useUiStore } from './ui.store'
 
 export interface SavedRef {
   id: string
@@ -62,7 +64,14 @@ export const useRequestStore = create<RequestState>()((set, get) => ({
     const requestId = crypto.randomUUID()
     set({ requestId, result: null, resultId: requestId, failure: null })
     try {
-      const reply = await requestService.send({ requestId, draft: get().draft })
+      const { workspaceId, activeEnvironments } = useUiStore.getState()
+      const context = workspaceId
+        ? { workspaceId, environmentId: activeEnvironments[workspaceId] || null }
+        : undefined
+      const reply = await requestService.send({ requestId, draft: get().draft, context })
+      if (reply.ok && reply.data.variablesChanged && workspaceId) {
+        await useEnvironmentStore.getState().load(workspaceId)
+      }
       // The editor may have moved on to another request while this one was in flight.
       if (get().requestId !== requestId) return
       set(reply.ok ? { result: reply.data } : { failure: reply.error.message })

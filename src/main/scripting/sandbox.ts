@@ -28,6 +28,8 @@ export function runScript(
     tests: [],
     logs: [],
     request: input.request,
+    overrides: {},
+    changes: [],
     error
   })
 

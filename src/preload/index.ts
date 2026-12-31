@@ -29,6 +29,11 @@ const bridge: ApiPilotBridge = {
     move: (id, collectionId, folderId) =>
       ipcRenderer.invoke(IpcChannel.SavedMove, { id, collectionId, folderId })
   },
+  environments: {
+    load: (workspaceId) => ipcRenderer.invoke(IpcChannel.EnvironmentsLoad, { workspaceId }),
+    saveVariables: (environmentId, variables) =>
+      ipcRenderer.invoke(IpcChannel.VariablesSave, { environmentId, variables })
+  },
   files: {
     pick: () => ipcRenderer.invoke(IpcChannel.FilePick)
   }

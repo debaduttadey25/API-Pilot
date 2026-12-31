@@ -111,6 +111,11 @@ export function ResponseView({ result }: { result: SendResult }) {
         !result.ok && <ErrorView error={result.error} />
       )}
       {hint && <p className="shrink-0 border-b px-3 py-1.5 text-xs text-destructive">{hint}</p>}
+      {!!result.unresolved?.length && (
+        <p className="shrink-0 border-b px-3 py-1.5 text-xs text-warning">
+          Sent as written because these are undefined: {result.unresolved.join(', ')}
+        </p>
+      )}
       {scriptError && (
         <p role="alert" className="shrink-0 border-b px-3 py-1.5 text-xs text-destructive">
           Test script error: {scriptError}

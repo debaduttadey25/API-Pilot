@@ -47,6 +47,10 @@ export type SendResult = {
   logs: string[]
   /** A test script failure; the response is still valid. */
   scriptError?: string
+  /** `{{names}}` with no value, sent as written. */
+  unresolved?: string[]
+  /** A script changed the environment, so it needs reloading. */
+  variablesChanged?: boolean
 } & ({ ok: true; response: HttpResponse } | { ok: false; error: RequestError })
 
 export interface PickedFile {

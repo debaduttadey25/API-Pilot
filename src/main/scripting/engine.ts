@@ -23,7 +23,13 @@ export async function evaluateScript(
   timeLimitMs: number
 ): Promise<ScriptOutcome> {
   const vm = (await quickjs()).newContext()
-  const outcome: ScriptOutcome = { tests: [], logs: [], request: input.request }
+  const outcome: ScriptOutcome = {
+    tests: [],
+    logs: [],
+    request: input.request,
+    overrides: {},
+    changes: []
+  }
   try {
     vm.runtime.setMemoryLimit(MEMORY_LIMIT)
     vm.runtime.setMaxStackSize(512 * 1024)

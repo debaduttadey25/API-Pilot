@@ -5,14 +5,19 @@ import { IpcChannel } from '../../shared/ipc'
 import { cancelRequestSchema, sendRequestSchema } from '../../shared/request'
 import type { PickedFile } from '../../shared/response'
 import { readPickedFile, registerFile } from '../services/files'
+import type { EnvironmentService } from '../services/environment.service'
 import { createRequestService } from '../services/request.service'
 import { handle } from './handle'
 
-export function registerRequestIpc(isTrustedSender: (url: string) => boolean) {
+export function registerRequestIpc(
+  isTrustedSender: (url: string) => boolean,
+  environments: EnvironmentService
+) {
   const service = createRequestService({
     readFile: readPickedFile,
     userAgent: `APIPilot/${app.getVersion()}`,
-    scriptWorker: join(__dirname, 'script-worker.js')
+    scriptWorker: join(__dirname, 'script-worker.js'),
+    environments
   })
 
   handle(IpcChannel.RequestSend, sendRequestSchema, isTrustedSender, service.send)

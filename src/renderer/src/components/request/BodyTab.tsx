@@ -3,6 +3,7 @@ import { FileUp } from 'lucide-react'
 import { CodeEditor } from '@/components/CodeEditor'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { prettyJson } from '@/lib/prettyJson'
 import { newField } from '@/lib/request'
 import { requestService } from '@/services/request.service'
 import { useRequestStore } from '@/stores/request.store'
@@ -12,7 +13,8 @@ import { OptionSelect } from './OptionSelect'
 function jsonProblem(text: string): string | null {
   if (!text.trim()) return null
   try {
-    JSON.parse(text)
+    // {{variables}} may stand in for numbers, so check with a stand-in value.
+    JSON.parse(text.replace(/\{\{[^{}]*\}\}/g, '0'))
     return null
   } catch (error) {
     return (error as Error).message
@@ -89,8 +91,8 @@ export function BodyTab() {
               variant="outline"
               size="sm"
               className="text-xs"
-              disabled={!body.json.trim() || problem !== null}
-              onClick={() => patch({ json: JSON.stringify(JSON.parse(body.json), null, 2) })}
+              disabled={!body.json.trim() || prettyJson(body.json) === null}
+              onClick={() => patch({ json: prettyJson(body.json)! })}
             >
               Format
             </Button>

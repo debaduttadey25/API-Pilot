@@ -51,7 +51,14 @@ export type RequestDraft = z.infer<typeof requestDraftSchema>
 
 export const sendRequestSchema = z.object({
   requestId: z.string().min(1).max(100),
-  draft: requestDraftSchema
+  draft: requestDraftSchema,
+  /** Where `{{variables}}` come from. */
+  context: z
+    .object({
+      workspaceId: z.string().min(1).max(100),
+      environmentId: z.string().min(1).max(100).nullable()
+    })
+    .optional()
 })
 export type SendRequestInput = z.infer<typeof sendRequestSchema>
 

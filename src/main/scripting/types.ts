@@ -8,8 +8,16 @@ export interface ScriptRequest {
   body: string
 }
 
+export interface ScriptVariables {
+  /** Everything `{{name}}` would resolve to. */
+  effective: Record<string, string>
+  /** Just the selected environment. */
+  environment: Record<string, string>
+}
+
 export interface ScriptInput {
   request: ScriptRequest
+  variables?: ScriptVariables
   response?: HttpResponse
 }
 
@@ -17,6 +25,10 @@ export interface ScriptOutcome {
   tests: TestResult[]
   logs: string[]
   request: ScriptRequest
+  /** Set with pm.variables: apply to this send only. */
+  overrides: Record<string, string>
+  /** Set with pm.environment: to be saved. A null value removes. */
+  changes: { name: string; value: string | null }[]
   error?: string
 }
 

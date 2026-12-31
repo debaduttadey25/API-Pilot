@@ -13,7 +13,9 @@ export const IpcChannel = {
   SavedGet: 'saved:get',
   SavedCreate: 'saved:create',
   SavedUpdate: 'saved:update',
-  SavedMove: 'saved:move'
+  SavedMove: 'saved:move',
+  EnvironmentsLoad: 'environments:load',
+  VariablesSave: 'environments:save-variables'
 } as const
 
 export type IpcChannel = (typeof IpcChannel)[keyof typeof IpcChannel]

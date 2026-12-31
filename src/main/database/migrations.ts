@@ -68,5 +68,10 @@ export const MIGRATIONS: readonly string[] = [
   CREATE INDEX idx_history_recent ON request_history(workspace_id, executed_at DESC);
   CREATE INDEX idx_history_method ON request_history(workspace_id, method);
   CREATE INDEX idx_history_request ON request_history(request_id);
+  `,
+  // Workspace-wide variables live in one hidden environment per workspace.
+  `
+  ALTER TABLE environments ADD COLUMN is_global INTEGER NOT NULL DEFAULT 0 CHECK (is_global IN (0, 1));
+  CREATE UNIQUE INDEX idx_environments_global ON environments(workspace_id) WHERE is_global = 1;
   `
 ]

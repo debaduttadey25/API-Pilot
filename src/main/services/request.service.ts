@@ -1,9 +1,12 @@
 import type { RequestDraft, SendRequestInput } from '../../shared/request'
 import type { RequestError, SendResult } from '../../shared/response'
+import { effectiveVariables, type Environments, type VariableValue } from '../../shared/variables'
+import { substitute } from '../http/substitute'
+import type { VariableChange } from './environment.service'
 import { prepareRequest, type FileContent } from '../http/build'
 import { RequestFailure, toRequestError } from '../http/errors'
 import { sendHttp } from '../http/send'
-import { runScript, type ScriptRequest } from '../scripting/sandbox'
+import { runScript, type ScriptOutcome, type ScriptRequest } from '../scripting/sandbox'
 import { suggestFileName } from './filename'
 
 export interface ReceivedBody {
@@ -16,7 +19,13 @@ interface Dependencies {
   userAgent: string
   /** Built file of scripting/worker.ts. */
   scriptWorker: string
+  environments?: {
+    load: (workspaceId: string) => Promise<Environments>
+    apply: (environmentId: string, changes: VariableChange[]) => Promise<void>
+  }
 }
+
+type Context = SendRequestInput['context']
 
 function scriptView(draft: RequestDraft): ScriptRequest {
   const { type } = draft.body
@@ -48,24 +57,72 @@ function applyScript(draft: RequestDraft, view: ScriptRequest): RequestDraft {
   }
 }
 
-export function createRequestService({ readFile, userAgent, scriptWorker }: Dependencies) {
+export function createRequestService({ readFile, userAgent, scriptWorker, environments }: Dependencies) {
   const running = new Map<string, AbortController>()
   /** Only the response on screen can be saved, so only one is kept. */
   let received: (ReceivedBody & { requestId: string }) | undefined
 
+  async function loadVariables(context: Context) {
+    const environmentOnly = new Map<string, VariableValue>()
+    if (!context || !environments) return { all: environmentOnly, environmentOnly, activeId: null }
+    const loaded = await environments.load(context.workspaceId)
+    const active = loaded.environments.find((e) => e.id === context.environmentId)
+    for (const v of active?.variables ?? []) {
+      if (v.enabled && v.name) {
+        environmentOnly.set(v.name, { value: v.value, secret: v.secret, source: 'environment' })
+      }
+    }
+    return {
+      all: effectiveVariables(loaded, context.environmentId),
+      environmentOnly,
+      activeId: active?.id ?? null
+    }
+  }
+
   async function execute(
     requestId: string,
     draft: RequestDraft,
+    context: Context,
     signal: AbortSignal
   ): Promise<SendResult> {
     const logs: string[] = []
     let effective = draft
+    let variablesChanged = false
+    const variables = await loadVariables(context)
+
+    const values = (map: Map<string, VariableValue>): Record<string, string> =>
+      Object.fromEntries([...map].map(([name, v]) => [name, v.value]))
+    const scriptVariables = () => ({
+      effective: values(variables.all),
+      environment: values(variables.environmentOnly)
+    })
+
+    /** Takes on what a script set, for this send and, for the environment, permanently. */
+    async function absorb({ overrides, changes }: ScriptOutcome): Promise<void> {
+      for (const [name, value] of Object.entries(overrides)) {
+        const secret = variables.all.get(name)?.secret ?? false
+        variables.all.set(name, { value, secret, source: 'environment' })
+      }
+      for (const { name, value } of changes) {
+        if (value === null) {
+          variables.all.delete(name)
+          variables.environmentOnly.delete(name)
+        }
+      }
+      if (!changes.length) return
+      if (!variables.activeId || !environments) {
+        logs.push('No environment is selected, so pm.environment changes were not saved.')
+        return
+      }
+      await environments.apply(variables.activeId, changes)
+      variablesChanged = true
+    }
 
     if (draft.preRequestScript.trim()) {
       const pre = await runScript(
         scriptWorker,
         draft.preRequestScript,
-        { request: scriptView(draft) },
+        { request: scriptView(draft), variables: scriptVariables() },
         { signal }
       )
       logs.push(...pre.logs)
@@ -79,46 +136,65 @@ export function createRequestService({ readFile, userAgent, scriptWorker }: Depe
         return { ok: false, error, tests: [], logs }
       }
       effective = applyScript(draft, pre.request)
+      await absorb(pre)
     }
 
+    let unresolved: string[] = []
     try {
       signal.throwIfAborted()
-      const prepared = prepareRequest(effective, readFile, userAgent)
+      const filled = substitute(effective, variables.all)
+      unresolved = filled.unresolved
+      const prepared = prepareRequest(filled.draft, readFile, userAgent)
       const { response, data } = await sendHttp(prepared, {
         signal,
         followRedirects: draft.options.followRedirects,
         verifyTls: draft.options.verifyTls,
-        secretHeaders:
-          draft.auth.type === 'apikey' && draft.auth.apiKeyIn === 'header'
-            ? [draft.auth.apiKeyName]
-            : []
+        secretHeaders: [
+          ...filled.secretHeaders,
+          ...(filled.draft.auth.type === 'apikey' && filled.draft.auth.apiKeyIn === 'header'
+            ? [filled.draft.auth.apiKeyName]
+            : [])
+        ]
       })
       const fileName = suggestFileName(response.headers, response.finalUrl)
       received = { requestId, data, fileName }
 
-      if (!draft.testScript.trim()) return { ok: true, response, tests: [], logs }
+      if (!draft.testScript.trim()) {
+        return { ok: true, response, tests: [], logs, unresolved, variablesChanged }
+      }
       const post = await runScript(
         scriptWorker,
         draft.testScript,
-        { request: scriptView(effective), response },
+        { request: scriptView(effective), response, variables: scriptVariables() },
         { signal }
       )
+      logs.push(...post.logs)
+      await absorb(post)
       return {
         ok: true,
         response,
         tests: post.tests,
-        logs: [...logs, ...post.logs],
+        logs,
+        unresolved,
+        variablesChanged,
         scriptError: post.error
       }
     } catch (error) {
       // An abort surfaces as a generic AbortError; the reason says why it happened.
       const cause = signal.aborted ? signal.reason : error
-      return { ok: false, error: toRequestError(cause), tests: [], logs }
+      return {
+        ok: false,
+        error: toRequestError(cause),
+        tests: [],
+        logs,
+        unresolved,
+        variablesChanged
+      }
     }
   }
 
   return {
-    async send({ requestId, draft }: SendRequestInput): Promise<SendResult> {
+    async send({ requestId, draft, context }: SendRequestInput): Promise<SendResult> {
       running.get(requestId)?.abort()
       const controller = new AbortController()
       running.set(requestId, controller)
@@ -134,7 +210,7 @@ export function createRequestService({ readFile, userAgent, scriptWorker }: Depe
         : undefined
 
       try {
-        return await execute(requestId, draft, controller.signal)
+        return await execute(requestId, draft, context, controller.signal)
       } finally {
         clearTimeout(timer)
         if (running.get(requestId) === controller) running.delete(requestId)

@@ -158,7 +158,8 @@ const CONTENTS: Record<NodeKind, string> = {
   workspace: ' and every collection in it',
   collection: ' and every folder and request in it',
   folder: ' and everything in it',
-  request: ''
+  request: '',
+  environment: ' and its variables'
 }
 
 export function deleteNode(kind: NodeKind, id: string, name: string): void {

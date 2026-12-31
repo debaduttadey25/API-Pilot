@@ -3,7 +3,7 @@
  * Written as source text so nothing from the host process can be captured by accident.
  */
 export const PRELUDE = String.raw`
-const __out = { tests: [], logs: [] }
+const __out = { tests: [], logs: [], overrides: {}, changes: [] }
 const __fmt = (v) => {
   if (typeof v === 'string') return v
   try { return JSON.stringify(v) ?? String(v) } catch { return String(v) }
@@ -88,6 +88,43 @@ if (__input.response) {
     headers: __headers(r.headers),
     text: () => r.body,
     json: () => JSON.parse(r.body)
+  }
+}
+
+const __scope = (values) => {
+  const map = new Map(Object.entries(values || {}))
+  return {
+    map,
+    api: {
+      get: (name) => map.get(String(name)),
+      has: (name) => map.has(String(name))
+    }
+  }
+}
+const __variables = __scope(__input.variables && __input.variables.effective)
+const __environment = __scope(__input.variables && __input.variables.environment)
+const __remember = (name, value) => {
+  Object.defineProperty(__out.overrides, name, { value, enumerable: true, configurable: true })
+}
+
+pm.variables = {
+  ...__variables.api,
+  set: (name, value) => {
+    __variables.map.set(String(name), String(value))
+    __remember(String(name), String(value))
+  }
+}
+pm.environment = {
+  ...__environment.api,
+  set: (name, value) => {
+    __environment.map.set(String(name), String(value))
+    pm.variables.set(name, value)
+    __out.changes.push({ name: String(name), value: String(value) })
+  },
+  unset: (name) => {
+    __environment.map.delete(String(name))
+    __variables.map.delete(String(name))
+    __out.changes.push({ name: String(name), value: null })
   }
 }
 

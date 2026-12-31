@@ -4,6 +4,7 @@ import { useGroupRef } from 'react-resizable-panels'
 import { IconButton } from '@/components/IconButton'
 import { RequestTabs } from '@/components/request/RequestTabs'
 import { UrlBar } from '@/components/request/UrlBar'
+import { ResolvedUrl } from '@/components/request/ResolvedUrl'
 import { RequestTitle } from '@/components/request/RequestTitle'
 import { ResponsePanel } from '@/components/response/ResponsePanel'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -45,6 +46,7 @@ export function WorkspacePage() {
             </IconButton>
           </header>
           <UrlBar />
+          <ResolvedUrl />
           <RequestTabs />
         </section>
       </ResizablePanel>

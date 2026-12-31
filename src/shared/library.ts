@@ -9,11 +9,12 @@ export const loadLibrarySchema = z.object({ workspaceId: id.optional() })
 export const createNodeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('workspace'), name }),
   z.object({ kind: z.literal('collection'), workspaceId: id, name }),
-  z.object({ kind: z.literal('folder'), collectionId: id, parentId: id.nullable(), name })
+  z.object({ kind: z.literal('folder'), collectionId: id, parentId: id.nullable(), name }),
+  z.object({ kind: z.literal('environment'), workspaceId: id, name })
 ])
 export type CreateNodeInput = z.infer<typeof createNodeSchema>
 
-const nodeKind = z.enum(['workspace', 'collection', 'folder', 'request'])
+const nodeKind = z.enum(['workspace', 'collection', 'folder', 'request', 'environment'])
 export type NodeKind = z.infer<typeof nodeKind>
 
 export const renameNodeSchema = z.object({ kind: nodeKind, id, name })

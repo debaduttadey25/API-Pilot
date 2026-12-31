@@ -21,7 +21,10 @@ interface UiState {
   workspaceId: string | null
   /** IDs of open collections and folders. */
   expanded: string[]
+  /** Selected environment per workspace. */
+  activeEnvironments: Record<string, string>
 
+  setActiveEnvironment: (workspaceId: string, environmentId: string | null) => void
   setWorkspaceId: (id: string) => void
   toggleExpanded: (id: string) => void
   expand: (ids: string[]) => void
@@ -50,7 +53,12 @@ export const useUiStore = create<UiState>()(
       responseTab: 'pretty',
       workspaceId: null,
       expanded: [],
+      activeEnvironments: {},
 
+      setActiveEnvironment: (workspaceId, environmentId) =>
+        set(({ activeEnvironments }) => ({
+          activeEnvironments: { ...activeEnvironments, [workspaceId]: environmentId ?? '' }
+        })),
       setWorkspaceId: (workspaceId) => set({ workspaceId }),
       toggleExpanded: (id) =>
         set(({ expanded }) => ({
@@ -93,7 +101,8 @@ export const useUiStore = create<UiState>()(
         splitOrientation: state.splitOrientation,
         requestPanePercent: state.requestPanePercent,
         workspaceId: state.workspaceId,
-        expanded: state.expanded
+        expanded: state.expanded,
+        activeEnvironments: state.activeEnvironments
       })
     }
   )

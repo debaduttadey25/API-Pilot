@@ -1,5 +1,6 @@
 import { Search, Send, Settings } from 'lucide-react'
 import { IconButton } from '@/components/IconButton'
+import { EnvironmentSelector } from '@/components/layout/EnvironmentSelector'
 import { WorkspaceSelector } from '@/components/layout/WorkspaceSelector'
 import { Button } from '@/components/ui/button'
 import { SEARCH_SHORTCUT } from '@/lib/commands'
@@ -31,7 +32,8 @@ export function TitleBar() {
         <kbd className="ml-auto font-mono">{formatShortcut(SEARCH_SHORTCUT)}</kbd>
       </Button>
 
-      <div className="flex flex-1 justify-end">
+      <div className="flex flex-1 items-center justify-end">
+        <EnvironmentSelector />
         <IconButton
           label="Settings"
           className="app-no-drag size-8"

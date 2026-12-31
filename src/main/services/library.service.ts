@@ -27,11 +27,24 @@ const TABLES: Record<NodeKind, string> = {
   workspace: 'workspaces',
   collection: 'collections',
   folder: 'folders',
-  request: 'requests'
+  request: 'requests',
+  environment: 'environments'
 }
 const SUMMARY =
   'r.id, r.collection_id AS collectionId, r.folder_id AS folderId, r.name, r.method, r.url'
 const DEFAULT_WORKSPACE = 'My Workspace'
+
+/** Only environment names must be unique, so this is the one constraint a name can break. */
+function uniqueName(write: () => void): void {
+  try {
+    write()
+  } catch (error) {
+    if ((error as Error).message.includes('UNIQUE constraint failed: environments')) {
+      throw new UserError('An environment with that name already exists.')
+    }
+    throw error
+  }
+}
 
 export function createLibraryService(db: DatabaseSync, codec: SecretCodec, files: FileRegistry) {
   const all = <T>(sql: string, ...params: string[]): T[] =>
@@ -139,12 +152,17 @@ export function createLibraryService(db: DatabaseSync, codec: SecretCodec, files
             parent_id: input.parentId,
             name: input.name
           })
+          break
+        case 'environment':
+          uniqueName(() =>
+            insert('environments', { id, workspace_id: input.workspaceId, name: input.name })
+          )
       }
       return id
     },
 
     rename(kind: NodeKind, id: string, name: string): void {
-      update(TABLES[kind], id, { name })
+      uniqueName(() => update(TABLES[kind], id, { name }))
     },
 
     remove(kind: NodeKind, id: string): void {

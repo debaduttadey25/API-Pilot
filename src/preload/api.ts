@@ -8,6 +8,7 @@ import type {
 } from '../shared/library'
 import type { RequestDraft, SendRequestInput } from '../shared/request'
 import type { PickedFile, SendResult } from '../shared/response'
+import type { Environments, Variable } from '../shared/variables'
 
 /** Everything the renderer is allowed to do. Add one narrow method per operation. */
 export interface ApiPilotBridge {
@@ -36,6 +37,10 @@ export interface ApiPilotBridge {
     create: (input: CreateRequestInput) => Promise<IpcResult<string>>
     update: (id: string, draft: RequestDraft) => Promise<IpcResult<void>>
     move: (id: string, collectionId: string, folderId: string | null) => Promise<IpcResult<void>>
+  }
+  environments: {
+    load: (workspaceId: string) => Promise<IpcResult<Environments>>
+    saveVariables: (environmentId: string, variables: Variable[]) => Promise<IpcResult<void>>
   }
   files: {
     /** Opens the native file dialog. Resolves to null if the user closes it. */

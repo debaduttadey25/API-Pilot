@@ -1,11 +1,13 @@
 import { app, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'node:path'
 import { openDatabase } from './database/connection'
+import { registerEnvironmentIpc } from './ipc/environment.ipc'
 import { registerLibraryIpc } from './ipc/library.ipc'
 import { registerAppIpc } from './ipc/app.ipc'
 import { registerRequestIpc } from './ipc/request.ipc'
 import { registerResponseIpc } from './ipc/response.ipc'
 import { osSecretCodec } from './services/codec'
+import { createEnvironmentService } from './services/environment.service'
 import { pickedFiles } from './services/files'
 import { createLibraryService } from './services/library.service'
 import { handleAppProtocol, registerAppScheme } from './protocol'
@@ -40,14 +42,15 @@ if (!app.requestSingleInstanceLock()) {
     handleAppProtocol(join(__dirname, '../renderer'))
     const isTrustedSender = (url: string): boolean => isTrustedUrl(url, devServerUrl)
     registerAppIpc(isTrustedSender)
-    const requests = registerRequestIpc(isTrustedSender)
-    registerResponseIpc(isTrustedSender, requests.received)
-
     const databasePath = join(app.getPath('userData'), 'api-pilot.db')
     try {
       const db = openDatabase(databasePath)
       app.on('will-quit', () => db.close())
       registerLibraryIpc(isTrustedSender, createLibraryService(db, osSecretCodec, pickedFiles))
+      const environments = createEnvironmentService(db, osSecretCodec)
+      registerEnvironmentIpc(isTrustedSender, environments)
+      const requests = registerRequestIpc(isTrustedSender, environments)
+      registerResponseIpc(isTrustedSender, requests.received)
     } catch (error) {
       // The file is left untouched so nothing saved in it is lost.
       dialog.showErrorBox(

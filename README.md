@@ -23,7 +23,7 @@ See [docs/architecture.md](docs/architecture.md).
 - [x] 3. HTTP request builder
 - [x] 4. Response viewer
 - [x] 5. SQLite persistence and collections
-- [ ] 6. Environments and authorization
+- [x] 6. Environments and authorization
 - [ ] 7. History
 - [ ] 8. Import and export
 - [ ] 9. Testing, optimisation, security
@@ -44,6 +44,12 @@ See [docs/architecture.md](docs/architecture.md).
 | Ctrl+L | Focus the URL |
 | Ctrl+F | Search in the response (or in the editor you are typing in) |
 
+## Variables
+
+Write `{{NAME}}` in the URL, headers, authorization fields or body. **Global variables** apply
+across a workspace; the selected **environment** overrides them. An undefined name in the URL
+stops the request; elsewhere it is sent as written and reported above the response.
+
 ## Scripts
 
 Pre-request and test scripts run in an isolated JavaScript engine with no access to Node,
@@ -58,26 +64,29 @@ pm.test('status is 200', () => pm.expect(pm.response.code).to.equal(200))
 pm.test('has an id', () => pm.expect(pm.response.json()).to.have.property('id'))
 ```
 
+`pm.variables` (`get`, `has`, `set`) lasts for one send. `pm.environment` (`get`, `has`, `set`,
+`unset`) is saved to the selected environment; new names that look like credentials are saved as
+secrets.
+
 `pm.request` has `method`, `url`, `body` and `headers` (`get`, `has`, `set`, `remove`).
 `pm.response` has `code`, `status`, `responseTime`, `headers`, `text()` and `json()`.
 This is a subset of Postman's API.
 
 ## Your data
 
-Workspaces, collections and requests are stored in SQLite at
+Workspaces, collections, requests and variables are stored in SQLite at
 `%APPDATA%\API Pilot\api-pilot.db`. To back it up, close the app and copy that file.
 
 Bearer tokens, passwords, API key values and the `Authorization`, `Cookie`, `X-API-Key`,
 `Api-Key` and `X-Auth-Token` headers are encrypted with your Windows account. They cannot be
 read on another computer or account.
 
-Everything else is stored as plain text, **including secrets typed into the URL, parameters,
+Variables marked **Secret** are encrypted the same way. Everything else is stored as plain text, **including secrets typed into the URL, parameters,
 body or scripts**.
 
 ## Current limits
 
 - An unsaved request is not restored after a restart; the app asks before discarding it.
-- `{{variables}}` are not substituted yet (Phase 6).
 - Response bodies are cut off at 10 MB (download saves only that part); uploads are limited to 100 MB.
 - Cookies are shown but not stored or sent back, and cookies set during a redirect are not listed.
 - HTML preview is static: scripts, remote images and remote styles are blocked.
