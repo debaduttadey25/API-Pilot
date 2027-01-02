@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -12,6 +13,13 @@
   --muted-foreground: #9aa1ad;
   --primary: #3b82f6;
   --primary-foreground: #ffffff;
+  --popover: #1a1d24;
+  --popover-foreground: #e6e8ee;
+  --secondary: #22262f;
+  --secondary-foreground: #e6e8ee;
+  --accent: #272c37;
+  --accent-foreground: #e6e8ee;
+  --input: #2a2f3a;
   --border: #2a2f3a;
   --ring: #3b82f6;
   --success: #22c55e;
@@ -28,6 +36,13 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-input: var(--input);
   --color-border: var(--border);
   --color-ring: var(--ring);
   --color-success: var(--success);
@@ -54,4 +69,8 @@
 
 @utility app-drag {
   -webkit-app-region: drag;
+}
+
+@utility app-no-drag {
+  -webkit-app-region: no-drag;
 }

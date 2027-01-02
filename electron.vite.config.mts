@@ -7,13 +7,22 @@ const alias = { '@shared': resolve('src/shared') }
 
 export default defineConfig({
   main: {
-    resolve: { alias }
+    resolve: { alias },
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/main/index.ts'),
+          'script-worker': resolve('src/main/scripting/worker.ts')
+        }
+      }
+    }
   },
   preload: {
     resolve: { alias }
   },
   renderer: {
     resolve: { alias: { ...alias, '@': resolve('src/renderer/src') } },
-    plugins: [react(), tailwindcss()]
+    plugins: [react(), tailwindcss()],
+    build: { minify: true }
   }
 })
