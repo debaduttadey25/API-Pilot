@@ -1,8 +1,8 @@
 import { HTTP_METHODS } from '@shared/request'
 import type { HistoryEntry } from '@shared/history'
-import { History, Play, Trash2, X } from 'lucide-react'
+import { FolderPlus, History, Play, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
-import { clearHistory, deleteHistory, openHistory, rerunHistory } from '@/actions/history.actions'
+import { clearHistory, deleteHistory, openHistory, rerunHistory, saveHistory } from '@/actions/history.actions'
 import { EmptyState } from '@/components/EmptyState'
 import { IconButton } from '@/components/IconButton'
 import { OptionSelect } from '@/components/request/OptionSelect'
@@ -27,7 +27,7 @@ const TONE = {
 function Row({ entry }: { entry: HistoryEntry }) {
   const time = new Date(entry.executedAt).toLocaleTimeString()
   return (
-    <li className="group flex items-center gap-1 rounded-md pr-1 hover:bg-accent">
+    <li className="group relative flex items-center rounded-md hover:bg-accent">
       <button type="button" className="min-w-0 flex-1 px-2 py-1 text-left" title={entry.url} onClick={() => openHistory(entry.id)}>
         <div className="flex items-center gap-2">
           <span className={cn('w-10 shrink-0 font-mono text-[10px] font-semibold', METHOD_COLOR[entry.method])}>
@@ -43,9 +43,13 @@ function Row({ entry }: { entry: HistoryEntry }) {
           <span className="ml-auto">{time}</span>
         </div>
       </button>
-      <div className="flex shrink-0 flex-col opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+      {/* Laid over the row, so the address keeps the full width until the pointer is there. */}
+      <div className="pointer-events-none absolute right-1 bottom-0.5 flex rounded-md bg-accent opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
         <IconButton label="Run again" side="right" className="size-6" onClick={() => rerunHistory(entry.id)}>
           <Play />
+        </IconButton>
+        <IconButton label="Save to collection" side="right" className="size-6" onClick={() => saveHistory(entry.id)}>
+          <FolderPlus />
         </IconButton>
         <IconButton label="Delete entry" side="right" className="size-6" onClick={() => void deleteHistory(entry.id)}>
           <X />

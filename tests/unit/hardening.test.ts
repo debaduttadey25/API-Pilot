@@ -241,3 +241,19 @@ describe.runIf(existsSync(OPENSSL))('a self-signed certificate', () => {
     secure.close()
   })
 })
+
+describe('several requests at once', () => {
+  it('keeps each response and every script change', async () => {
+    const { send, saved, environments, environmentId } = await setup()
+    await Promise.all(
+      [1, 2, 3, 4].map((n) =>
+        send({ url: `${base}/echo`, testScript: `pm.environment.set('parallel${n}', 'x')` })
+      )
+    )
+    const names = (await saved()).map((v) => v.name)
+    expect(names).toEqual(expect.arrayContaining(['parallel1', 'parallel2', 'parallel3', 'parallel4']))
+    // A failed change must not block the ones after it.
+    await expect(environments.apply('gone', [{ name: 'a', value: 'b' }])).rejects.toThrow()
+    expect(await environments.apply(environmentId, [{ name: 'after', value: 'y' }])).toBe(0)
+  })
+})

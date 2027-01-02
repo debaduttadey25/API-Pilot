@@ -77,5 +77,18 @@ export const MIGRATIONS: readonly string[] = [
   // Values written by scripts are not expanded again.
   `
   ALTER TABLE environment_variables ADD COLUMN is_literal INTEGER NOT NULL DEFAULT 0 CHECK (is_literal IN (0, 1));
+  `,
+  // Open tabs, restored at the next start.
+  `
+  CREATE TABLE open_tabs (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0, 1)),
+    data TEXT NOT NULL,
+    result_id TEXT,
+    response TEXT
+  );
+  CREATE INDEX idx_tabs_workspace ON open_tabs(workspace_id);
   `
 ]

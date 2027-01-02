@@ -8,6 +8,8 @@ import { registerTransferIpc } from './ipc/transfer.ipc'
 import { registerAppIpc } from './ipc/app.ipc'
 import { registerRequestIpc } from './ipc/request.ipc'
 import { registerResponseIpc } from './ipc/response.ipc'
+import { registerSessionIpc } from './ipc/session.ipc'
+import { createSessionService } from './services/session.service'
 import { osSecretCodec } from './services/codec'
 import { createDraftStorage } from './services/drafts'
 import { createEnvironmentService } from './services/environment.service'
@@ -60,6 +62,7 @@ if (!app.requestSingleInstanceLock()) {
       registerHistoryIpc(isTrustedSender, history)
       const requests = registerRequestIpc(isTrustedSender, environments, history)
       registerResponseIpc(isTrustedSender, requests.received)
+      registerSessionIpc(isTrustedSender, createSessionService(db, osSecretCodec, drafts, requests))
     } catch (error) {
       // The file is left untouched so nothing saved in it is lost.
       dialog.showErrorBox(

@@ -2,6 +2,7 @@ import { Columns2, Rows2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useGroupRef } from 'react-resizable-panels'
 import { IconButton } from '@/components/IconButton'
+import { OpenTabs } from '@/components/request/OpenTabs'
 import { RequestTabs } from '@/components/request/RequestTabs'
 import { UrlBar } from '@/components/request/UrlBar'
 import { ResolvedUrl } from '@/components/request/ResolvedUrl'
@@ -35,6 +36,7 @@ export function WorkspacePage() {
     >
       <ResizablePanel id="request" minSize="20%">
         <section aria-label="Request" className="flex h-full flex-col">
+          <OpenTabs />
           <header className="flex h-9 shrink-0 items-center justify-between border-b pr-1 pl-3">
             <RequestTitle />
             <IconButton

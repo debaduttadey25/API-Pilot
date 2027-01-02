@@ -82,11 +82,10 @@ describe('import and export', () => {
     await dialog().getByRole('button', { name: 'Close' }).first().click()
   })
 
-  it('imports from the dialog, asking before it discards unsaved work', async () => {
+  it('imports from the dialog, in a new tab', async () => {
     await page.getByRole('button', { name: 'Import' }).click()
     await dialog().getByLabel('cURL command').fill('curl -X DELETE https://api.test/items/9')
     await dialog().getByRole('button', { name: 'Import cURL' }).click()
-    await dialog().getByRole('button', { name: /Discard/ }).click()
     await expect.poll(() => url().inputValue()).toBe('https://api.test/items/9')
     expect(await page.getByRole('combobox', { name: 'HTTP method' }).textContent()).toBe('DELETE')
     expect(consoleErrors).toEqual([])

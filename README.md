@@ -54,6 +54,9 @@ then *Run anyway*. Uninstalling keeps your data in `%APPDATA%\API Pilot`. To red
 | Ctrl+K | Search saved requests and commands |
 | Ctrl+B | Show or hide the sidebar |
 | Ctrl+H | Open history |
+| Ctrl+T | New tab |
+| Ctrl+W | Close tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+, | Settings |
 | Ctrl+Enter | Send request |
 | Ctrl+S | Save request |
@@ -61,6 +64,15 @@ then *Run anyway*. Uninstalling keeps your data in `%APPDATA%\API Pilot`. To red
 | Ctrl+Shift+N | New collection |
 | Ctrl+L | Focus the URL |
 | Ctrl+F | Search in the response (or in the editor you are typing in) |
+
+## Tabs
+
+Each request opens in its own tab, which keeps its edits, response and running call while you work
+in another. A dot marks unsaved changes. Each workspace has its own tabs. Open tabs, unsaved edits and
+responses are restored the next time the app starts, and are encrypted on disk. Closing a tab
+discards them.
+
+History holds one entry per method and URL. Sending the same one again moves it to the top.
 
 ## Variables
 

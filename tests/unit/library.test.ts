@@ -79,7 +79,7 @@ describe('migrations', () => {
       .map((row) => (row as { name: string }).name)
     expect(names).toEqual([
       'collections', 'environment_variables', 'environments', 'folders',
-      'request_history', 'requests', 'workspaces'
+      'open_tabs', 'request_history', 'requests', 'workspaces'
     ])
   })
 })

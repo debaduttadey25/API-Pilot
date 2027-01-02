@@ -7,7 +7,8 @@ const os = require('node:os')
 const path = require('node:path')
 const { chromium } = require(path.resolve('node_modules/playwright-core'))
 
-const EXE = path.resolve('release/win-unpacked/API Pilot.exe')
+// Pass a path to check an installed copy instead of the build output.
+const EXE = path.resolve(process.argv[2] ?? 'release/win-unpacked/API Pilot.exe')
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'api-pilot-pkg-'))
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 

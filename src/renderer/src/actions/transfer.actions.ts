@@ -3,7 +3,6 @@ import { unwrap } from '@/services/library.service'
 import { useLibraryStore } from '@/stores/library.store'
 import { useModalStore } from '@/stores/modal.store'
 import { useRequestStore } from '@/stores/request.store'
-import { guardUnsaved } from './library.actions'
 
 const modal = () => useModalStore.getState()
 const fail = (error: unknown): void =>
@@ -14,7 +13,7 @@ export const openExport = (collectionId: string, name: string): void =>
   modal().open({ type: 'export', collectionId, name })
 export const openCurl = (): void => modal().open({ type: 'curl' })
 
-/** Replaces the editor with what the command describes, as a new unsaved request. */
+/** Opens what the command describes as a new unsaved request. */
 export function importCurl(command: string): void {
   let parsed: ReturnType<typeof parseCurl>
   try {
@@ -23,12 +22,10 @@ export function importCurl(command: string): void {
     fail(error)
     return
   }
-  guardUnsaved(() => {
-    useRequestStore.getState().replace(parsed.draft, null)
-    if (parsed.warnings.length) {
-      modal().open({ type: 'notice', title: 'Imported from cURL', messages: parsed.warnings })
-    }
-  })
+  useRequestStore.getState().open(parsed.draft, null)
+  if (parsed.warnings.length) {
+    modal().open({ type: 'notice', title: 'Imported from cURL', messages: parsed.warnings })
+  }
 }
 
 export async function importPostman(includeScripts: boolean): Promise<void> {

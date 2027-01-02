@@ -34,6 +34,11 @@ const bridge: ApiPilotBridge = {
     saveVariables: (environmentId, variables) =>
       ipcRenderer.invoke(IpcChannel.VariablesSave, { environmentId, variables })
   },
+  session: {
+    load: () => ipcRenderer.invoke(IpcChannel.SessionLoad),
+    put: (tab) => ipcRenderer.invoke(IpcChannel.SessionPut, tab),
+    layout: (layout) => ipcRenderer.invoke(IpcChannel.SessionLayout, layout)
+  },
   history: {
     list: (workspaceId) => ipcRenderer.invoke(IpcChannel.HistoryList, { workspaceId }),
     get: (id) => ipcRenderer.invoke(IpcChannel.HistoryGet, { id }),

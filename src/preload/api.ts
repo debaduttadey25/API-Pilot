@@ -9,6 +9,7 @@ import type {
 } from '../shared/library'
 import type { RequestDraft, SendRequestInput } from '../shared/request'
 import type { PickedFile, SendResult } from '../shared/response'
+import type { PutTabInput, Session, TabLayout } from '../shared/session'
 import type { ImportSummary } from '../shared/transfer'
 import type { Environments, Variable } from '../shared/variables'
 
@@ -43,6 +44,11 @@ export interface ApiPilotBridge {
   environments: {
     load: (workspaceId: string) => Promise<IpcResult<Environments>>
     saveVariables: (environmentId: string, variables: Variable[]) => Promise<IpcResult<void>>
+  }
+  session: {
+    load: () => Promise<IpcResult<Session>>
+    put: (tab: PutTabInput) => Promise<IpcResult<void>>
+    layout: (layout: TabLayout) => Promise<IpcResult<void>>
   }
   history: {
     list: (workspaceId: string) => Promise<IpcResult<HistoryEntry[]>>

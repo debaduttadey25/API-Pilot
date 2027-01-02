@@ -65,10 +65,28 @@ function applyScript(draft: RequestDraft, view: ScriptRequest): RequestDraft {
   }
 }
 
+const MAX_KEPT = 30
+const MAX_KEPT_BYTES = 100 * 1024 * 1024
+
 export function createRequestService({ readFile, userAgent, scriptWorker, environments, history }: Dependencies) {
   const running = new Map<string, AbortController>()
-  /** Only the response on screen can be saved, so only one is kept. */
-  let received: (ReceivedBody & { requestId: string }) | undefined
+  /** Bodies that can still be saved to disk, newest last. */
+  const received = new Map<string, ReceivedBody>()
+
+  /** Results of recent sends, for saving with their tab. */
+  const results = new Map<string, SendResult>()
+
+  function keep(requestId: string, body: ReceivedBody): void {
+    received.set(requestId, body)
+    let total = 0
+    for (const { data } of received.values()) total += data.length
+    // Oldest go first, so many open tabs cannot grow memory without limit.
+    for (const [id, { data }] of received) {
+      if (received.size <= 1 || (total <= MAX_KEPT_BYTES && received.size <= MAX_KEPT)) break
+      received.delete(id)
+      total -= data.length
+    }
+  }
 
   async function loadVariables(context: Context) {
     const environmentOnly = new Map<string, VariableValue>()
@@ -177,6 +195,7 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
     }
 
     let unresolved: string[] = []
+    let answered = false
     /** Set once the request is ready to go out; only those are history. */
     let attempted: { url: string; method: string; at: number } | undefined
 
@@ -224,7 +243,8 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
         ]
       })
       const fileName = suggestFileName(response.headers, response.finalUrl)
-      received = { requestId, data, fileName }
+      keep(requestId, { data, fileName })
+      answered = true
       await remember(response.status, null, response.timeMs)
 
       if (!draft.testScript.trim()) {
@@ -252,7 +272,7 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
       const cause = signal.aborted ? signal.reason : error
       const failure = toRequestError(cause)
       // A failure in the test script comes after the request was already recorded.
-      if (!received || received.requestId !== requestId) await remember(null, failure.code)
+      if (!answered) await remember(null, failure.code)
       return {
         ok: false,
         error: failure,
@@ -269,7 +289,6 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
       running.get(requestId)?.abort()
       const controller = new AbortController()
       running.set(requestId, controller)
-      received = undefined
 
       const { timeoutMs } = draft.options
       const timer = timeoutMs
@@ -281,15 +300,24 @@ export function createRequestService({ readFile, userAgent, scriptWorker, enviro
         : undefined
 
       try {
-        return await execute(requestId, draft, context, controller.signal)
+        const result = await execute(requestId, draft, context, controller.signal)
+        results.set(requestId, result)
+        if (results.size > MAX_KEPT) results.delete(results.keys().next().value!)
+        return result
       } finally {
         clearTimeout(timer)
         if (running.get(requestId) === controller) running.delete(requestId)
       }
     },
 
+    keep,
+
+    result(requestId: string): SendResult | undefined {
+      return results.get(requestId)
+    },
+
     received(requestId: string): ReceivedBody | undefined {
-      return received?.requestId === requestId ? received : undefined
+      return received.get(requestId)
     },
 
     cancel(requestId: string): boolean {

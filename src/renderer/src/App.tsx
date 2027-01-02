@@ -6,19 +6,15 @@ import { CommandPalette } from '@/components/search/CommandPalette'
 import { SettingsDialog } from '@/components/settings/SettingsDialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useGlobalShortcuts } from '@/hooks/useGlobalShortcuts'
-import { isDirty, useRequestStore } from '@/stores/request.store'
+import { restoreSession, saveBeforeClose } from '@/lib/session'
 
 export default function App() {
   useGlobalShortcuts()
 
   useEffect(() => {
-    void loadLibrary()
-    // Main turns this into a "discard changes?" prompt when the window closes.
-    const warn = (event: BeforeUnloadEvent): void => {
-      if (isDirty(useRequestStore.getState())) event.preventDefault()
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
+    // Tabs come back first, so that loading the library keeps them.
+    void restoreSession().then(loadLibrary)
+    return saveBeforeClose()
   }, [])
 
   return (

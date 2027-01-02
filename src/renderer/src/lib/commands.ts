@@ -1,6 +1,7 @@
 import { Code, Upload, Columns2, FilePlus, FolderPlus, Link, Save, PanelLeft, RotateCcw, Search, SendHorizontal, Settings, X, type LucideIcon } from 'lucide-react'
 import { newCollection, newRequest, saveRequest } from '@/actions/library.actions'
 import { openCurl, openImport } from '@/actions/transfer.actions'
+import { closeTab, cycleTab } from '@/actions/tab.actions'
 import { useRequestStore } from '@/stores/request.store'
 import { useUiStore } from '@/stores/ui.store'
 import { openResponseSearch } from './editor'
@@ -32,6 +33,10 @@ export const COMMANDS: readonly Command[] = [
     run: () => void useRequestStore.getState().send()
   },
   { id: 'new-request', label: 'New request', icon: FilePlus, shortcut: { key: 'n' }, run: newRequest },
+  { id: 'new-tab', label: 'New tab', icon: FilePlus, shortcut: { key: 't' }, hidden: true, run: newRequest },
+  { id: 'close-tab', label: 'Close tab', icon: X, shortcut: { key: 'w' }, run: () => closeTab() },
+  { id: 'next-tab', label: 'Next tab', icon: FilePlus, shortcut: { key: 'Tab' }, hidden: true, run: () => cycleTab(1) },
+  { id: 'previous-tab', label: 'Previous tab', icon: FilePlus, shortcut: { key: 'Tab', shift: true }, hidden: true, run: () => cycleTab(-1) },
   {
     id: 'save-request',
     label: 'Save request',

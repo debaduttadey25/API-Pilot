@@ -4,7 +4,7 @@ import { newDraft } from '@/lib/request'
 import { libraryApi, savedApi, unwrap } from '@/services/library.service'
 import { useLibraryStore } from '@/stores/library.store'
 import { useModalStore } from '@/stores/modal.store'
-import { isDirty, useRequestStore } from '@/stores/request.store'
+import { allTabs, useRequestStore } from '@/stores/request.store'
 import { useUiStore } from '@/stores/ui.store'
 
 export interface Location {
@@ -20,62 +20,64 @@ async function run(task: () => Promise<unknown>, workspaceId?: string): Promise<
   try {
     await task()
     const library = await useLibraryStore.getState().load(workspaceId)
-    const { saved } = editor()
-    if (saved && !library.requests.some((r) => r.id === saved.id)) editor().detach()
+    editor().showWorkspace(
+      library.workspaceId,
+      library.workspaces.map((w) => w.id)
+    )
+    editor().detachMissing(library.workspaceId, new Set(library.requests.map((r) => r.id)))
   } catch (error) {
     modal().open({ type: 'error', message: (error as Error).message })
   }
 }
 
-/** Asks before throwing away unsaved work. */
-export function guardUnsaved(then: () => void): void {
-  if (!isDirty(editor())) return then()
-  modal().open({
-    type: 'confirm',
-    title: 'Discard unsaved changes?',
-    message: 'The request in the editor has changes that are not saved.',
-    confirmLabel: 'Discard',
-    onConfirm: then
-  })
-}
-
 export const loadLibrary = (): Promise<void> => run(async () => {})
 
 export function newRequest(): void {
-  guardUnsaved(() => editor().replace(newDraft(), null))
+  editor().newTab()
+}
+
+/** Switches to the tab already showing this request, or opens one. */
+function showOpen(id: string): boolean {
+  const tab = allTabs(editor()).find((t) => t.saved?.id === id)
+  if (tab) editor().activate(tab.id)
+  return tab !== undefined
 }
 
 export function openRequest(id: string): void {
-  if (editor().saved?.id === id) return
-  guardUnsaved(() => {
-    void run(async () => {
-      const { name, draft } = await unwrap(savedApi().get(id))
-      editor().replace(draft, { id, name })
-    })
+  if (showOpen(id)) return
+  void run(async () => {
+    const { name, draft } = await unwrap(savedApi().get(id))
+    // A second click may have opened it while this one was loading.
+    if (!showOpen(id)) editor().open(draft, { id, name })
   })
 }
 
 export async function saveRequest(): Promise<void> {
-  const { saved, draft } = editor()
+  const { id: tabId, saved, draft } = editor()
   if (!saved) return modal().open({ type: 'save' })
   await run(async () => {
     await unwrap(savedApi().update(saved.id, draft))
     // The draft that was sent, so edits made while saving still count as unsaved.
-    editor().markSaved(draft, saved)
+    editor().markSaved(tabId, draft, saved)
   })
 }
 
-async function createSaved(location: Location, name: string, draft: RequestDraft): Promise<void> {
+async function createSaved(
+  tabId: string,
+  location: Location,
+  name: string,
+  draft: RequestDraft
+): Promise<void> {
   const id = await unwrap(savedApi().create({ ...location, name, draft }))
   useUiStore.getState().expand([location.collectionId, location.folderId ?? location.collectionId])
-  editor().markSaved(draft, { id, name })
+  editor().markSaved(tabId, draft, { id, name })
 }
 
 export async function saveRequestAs(
   name: string,
   destination: Location | { newCollection: string }
 ): Promise<void> {
-  const { draft } = editor()
+  const { id: tabId, draft } = editor()
   await run(async () => {
     let location: Location
     if ('newCollection' in destination) {
@@ -87,24 +89,22 @@ export async function saveRequestAs(
     } else {
       location = destination
     }
-    await createSaved(location, name, draft)
+    await createSaved(tabId, location, name, draft)
   })
 }
 
 /** A blank request saved straight into a collection or folder, then opened. */
 export function newRequestIn(location: Location): void {
-  guardUnsaved(() => {
-    modal().open({
-      type: 'name',
-      title: 'New request',
-      initial: 'New request',
-      onSubmit: (name) =>
-        void run(async () => {
-          const draft = newDraft()
-          editor().replace(draft, null)
-          await createSaved(location, name, draft)
-        })
-    })
+  modal().open({
+    type: 'name',
+    title: 'New request',
+    initial: 'New request',
+    onSubmit: (name) =>
+      void run(async () => {
+        const draft = newDraft()
+        const tabId = editor().open(draft, null)
+        await createSaved(tabId, location, name, draft)
+      })
   })
 }
 
@@ -148,8 +148,7 @@ export function renameNode(kind: NodeKind, id: string, current: string): void {
     onSubmit: (name) =>
       void run(async () => {
         await unwrap(libraryApi().rename(kind, id, name))
-        const { saved } = editor()
-        if (saved?.id === id) useRequestStore.setState({ saved: { id, name } })
+        editor().rename(id, name)
       })
   })
 }
@@ -179,14 +178,9 @@ export function moveRequest(id: string, { collectionId, folderId }: Location): P
   })
 }
 
+/** Each workspace keeps its own tabs, so nothing has to be discarded. */
 export function switchWorkspace(workspaceId: string): void {
-  const change = (): void => {
-    // A saved request belongs to the workspace being left; an unsaved one travels along.
-    if (editor().saved) editor().replace(newDraft(), null)
-    void run(async () => {}, workspaceId)
-  }
-  if (editor().saved) guardUnsaved(change)
-  else change()
+  void run(async () => {}, workspaceId)
 }
 
 export function newWorkspace(): void {

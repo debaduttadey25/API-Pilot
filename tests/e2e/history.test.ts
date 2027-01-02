@@ -81,15 +81,47 @@ describe('request history', () => {
     await row.hover()
     await row.getByRole('button', { name: 'Run again' }).click()
     await expect.poll(() => server.hits.length).toBe(before + 1)
-    await expect.poll(() => entries().count()).toBe(3)
+    // The same request again moves up rather than being listed twice.
+    await expect.poll(() => entries().first().textContent()).toContain('/missing')
+    expect(await entries().count()).toBe(2)
     expect(await url().inputValue()).toBe(`${server.url}/missing`)
+  })
+
+  it('saves entries to a collection, new or existing', async () => {
+    const dialog = page.getByRole('dialog')
+    const save = async (index: number): Promise<void> => {
+      const row = entries().nth(index)
+      await row.hover()
+      await row.getByRole('button', { name: 'Save to collection' }).click()
+    }
+
+    await save(0)
+    await dialog.getByLabel('Request name').fill('From history')
+    await dialog.getByLabel('New collection name').fill('Kept')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await dialog.waitFor({ state: 'detached' })
+
+    await save(1)
+    await dialog.getByLabel('Request name').fill('Second')
+    await dialog.getByRole('combobox', { name: 'Destination' }).click()
+    await page.getByRole('option', { name: 'New collection…' }).click()
+    await dialog.getByLabel('New collection name').fill('Other')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await dialog.waitFor({ state: 'detached' })
+    await page.screenshot({ path: 'test-results/history-save.png' })
+
+    await page.getByRole('button', { name: 'Collections', exact: true }).click()
+    for (const name of ['Kept', 'Other', 'From history', 'Second']) {
+      await page.getByRole('treeitem', { name, exact: true }).waitFor()
+    }
+    await page.keyboard.press('Control+h')
   })
 
   it('deletes one entry, then clears the rest after confirming', async () => {
     const row = entries().first()
     await row.hover()
     await row.getByRole('button', { name: 'Delete entry' }).click()
-    await expect.poll(() => entries().count()).toBe(2)
+    await expect.poll(() => entries().count()).toBe(1)
 
     await page.getByRole('button', { name: 'Clear history' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click()

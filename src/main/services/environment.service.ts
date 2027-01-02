@@ -84,6 +84,40 @@ export function createEnvironmentService(db: DatabaseSync, codec: SecretCodec) {
     })
   }
 
+  async function applyChanges(environmentId: string, changes: VariableChange[]): Promise<number> {
+    const current = await variables(environmentId)
+    const byName = new Map(current.map((v) => [v.name, v]))
+    let rejected = 0
+
+    for (const { name, value } of changes) {
+      if (value === null) {
+        byName.delete(name)
+        continue
+      }
+      const existing = byName.get(name)
+      const acceptable =
+        variableSchema.shape.name.safeParse(name).data === name &&
+        name !== '' &&
+        value.length <= 100_000 &&
+        (existing !== undefined || byName.size < MAX_VARIABLES)
+      if (!acceptable) {
+        rejected++
+        continue
+      }
+      byName.set(name, {
+        ...(existing ?? { id: crypto.randomUUID(), name, secret: LOOKS_SECRET.test(name) }),
+        value,
+        enabled: true,
+        literal: value.includes('{{')
+      })
+    }
+    await save(environmentId, [...byName.values()])
+    return rejected
+  }
+
+  /** Reading and saving are separate steps, so scripts take turns. */
+  let queue: Promise<unknown> = Promise.resolve()
+
   return {
     save,
 
@@ -108,36 +142,10 @@ export function createEnvironmentService(db: DatabaseSync, codec: SecretCodec) {
     },
 
     /** Applies what a script set, and reports how many changes were not acceptable. */
-    async apply(environmentId: string, changes: VariableChange[]): Promise<number> {
-      const current = await variables(environmentId)
-      const byName = new Map(current.map((v) => [v.name, v]))
-      let rejected = 0
-
-      for (const { name, value } of changes) {
-        if (value === null) {
-          byName.delete(name)
-          continue
-        }
-        const existing = byName.get(name)
-        const acceptable =
-          variableSchema.shape.name.safeParse(name).data === name &&
-          name !== '' &&
-          value.length <= 100_000 &&
-          (existing !== undefined || byName.size < MAX_VARIABLES)
-        if (!acceptable) {
-          rejected++
-          continue
-        }
-        const literal = value.includes('{{')
-        byName.set(name, {
-          ...(existing ?? { id: crypto.randomUUID(), name, secret: LOOKS_SECRET.test(name) }),
-          value,
-          enabled: true,
-          literal
-        })
-      }
-      await save(environmentId, [...byName.values()])
-      return rejected
+    apply(environmentId: string, changes: VariableChange[]): Promise<number> {
+      const next = queue.then(() => applyChanges(environmentId, changes))
+      queue = next.catch(() => {})
+      return next
     }
   }
 }

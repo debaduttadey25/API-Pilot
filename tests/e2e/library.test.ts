@@ -76,15 +76,20 @@ describe('collections', () => {
     await page.screenshot({ path: 'test-results/collections.png' })
   })
 
-  it('asks before discarding unsaved changes', async () => {
+  it('keeps unsaved changes in their tab, and asks before closing it', async () => {
     await url().fill('http://changed')
     await page.keyboard.press('Control+n')
+    expect(await url().inputValue()).toBe('')
+    await page.keyboard.press('Control+Shift+Tab')
+    expect(await url().inputValue()).toBe('http://changed')
+
+    await page.keyboard.press('Control+w')
     await dialog().getByText('Discard unsaved changes?').waitFor()
     await dialog().getByRole('button', { name: 'Cancel' }).click()
     expect(await url().inputValue()).toBe('http://changed')
-    await page.keyboard.press('Control+n')
+    await page.keyboard.press('Control+w')
     await dialog().getByRole('button', { name: 'Discard' }).click()
-    expect(await url().inputValue()).toBe('')
+    await expect.poll(() => url().inputValue()).toBe('')
   })
 
   it('keeps everything across a restart, with no plain-text token on disk', async () => {
@@ -117,7 +122,7 @@ describe('collections', () => {
   it('renames, moves and deletes', async () => {
     await menu('List users', 'Rename')
     await answer('All users')
-    await page.getByRole('region', { name: 'Request' }).getByText('All users').waitFor()
+    await page.getByRole('heading', { name: 'All users' }).waitFor()
 
     await menu('All users', 'Move')
     await dialog().getByRole('combobox', { name: 'Destination' }).click()
@@ -148,20 +153,11 @@ describe('collections', () => {
     expect(consoleErrors).toEqual([])
   })
 
-  it('asks before closing with unsaved changes', async () => {
+  it('closes without asking, and brings the unsaved text back', async () => {
     await url().fill('http://not-saved')
-    await app.evaluate(({ dialog }) => {
-      const state = globalThis as unknown as { asked: number }
-      state.asked = 0
-      dialog.showMessageBoxSync = () => {
-        state.asked++
-        return 0 // Keep editing.
-      }
-    })
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
-    await expect
-      .poll(() => app.evaluate(() => (globalThis as unknown as { asked: number }).asked))
-      .toBe(1)
-    expect(await url().inputValue()).toBe('http://not-saved')
+    // Closed at once, before the usual delayed write has had time to run.
+    await closeApp(app)
+    await start()
+    await expect.poll(() => url().inputValue()).toBe('http://not-saved')
   })
 })

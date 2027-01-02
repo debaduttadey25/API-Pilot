@@ -26,6 +26,8 @@ interface StoredData {
   error: RequestErrorCode | null
 }
 
+const SAME = 'workspace_id = ? AND method = ? AND url = ?'
+
 const COLUMNS =
   'id, method, url, status, duration_ms AS durationMs, executed_at AS executedAt, data'
 
@@ -38,12 +40,21 @@ export function createHistoryService(db: DatabaseSync, drafts: DraftStorage) {
   return {
     async record(run: Execution): Promise<void> {
       const data: StoredData = { draft: await drafts.serialize(run.draft), error: run.error }
+      // One entry per method and URL: sending again replaces it and moves it to the top.
+      const same = [run.workspaceId, run.method, run.url] as const
+      const before = db
+        .prepare(
+          `SELECT id FROM request_history WHERE ${SAME}
+           ORDER BY executed_at DESC, rowid DESC LIMIT 1`
+        )
+        .get(...same) as { id: string } | undefined
+      db.prepare(`DELETE FROM request_history WHERE ${SAME}`).run(...same)
       db.prepare(
         `INSERT INTO request_history
            (id, workspace_id, request_id, method, url, status, duration_ms, data)
          VALUES (?, ?, (SELECT id FROM requests WHERE id = ?), ?, ?, ?, ?, ?)`
       ).run(
-        crypto.randomUUID(),
+        before?.id ?? crypto.randomUUID(),
         run.workspaceId,
         run.savedId,
         run.method,
@@ -66,7 +77,16 @@ export function createHistoryService(db: DatabaseSync, drafts: DraftStorage) {
            ORDER BY executed_at DESC, rowid DESC`
         )
         .all(workspaceId) as unknown as Row[]
-      return rows.map(entry)
+      // Histories recorded before repeats were merged may still hold several.
+      const seen = new Set<string>()
+      return rows
+        .filter(({ method, url }) => {
+          const key = `${method} ${url}`
+          if (seen.has(key)) return false
+          seen.add(key)
+          return true
+        })
+        .map(entry)
     },
 
     async get(id: string): Promise<HistoryDetail> {
@@ -79,7 +99,11 @@ export function createHistoryService(db: DatabaseSync, drafts: DraftStorage) {
     },
 
     remove(id: string): void {
-      db.prepare('DELETE FROM request_history WHERE id = ?').run(id)
+      // Including older repeats, which would otherwise surface in its place.
+      db.prepare(
+        `DELETE FROM request_history WHERE (workspace_id, method, url) =
+           (SELECT workspace_id, method, url FROM request_history WHERE id = ?)`
+      ).run(id)
     },
 
     clear(workspaceId: string): void {

@@ -107,7 +107,7 @@ describe('request history', () => {
     const collectionId = library.createNode({ kind: 'collection', workspaceId, name: 'C' })
     const id = await library.createRequest({ collectionId, folderId: null, name: 'r', draft: draft() })
     await send({ url: '{{BASE}}/echo' }, id)
-    await send({ url: '{{BASE}}/echo' }, 'deleted-meanwhile')
+    await send({ url: '{{BASE}}/echo?other' }, 'deleted-meanwhile')
     library.remove('request', id)
     const links = db.prepare('SELECT request_id FROM request_history').all()
     expect(links.map((r) => (r as { request_id: unknown }).request_id)).toEqual([null, null])
@@ -139,5 +139,33 @@ describe('request history', () => {
     const now = new Date(2026, 0, 1, 0, 30)
     expect(dayLabel(new Date(2026, 0, 1, 0, 1).toISOString(), now)).toBe('Today')
     expect(dayLabel(new Date(2025, 11, 31, 23, 59).toISOString(), now)).toBe('Yesterday')
+  })
+})
+
+describe('repeated requests', () => {
+  it('keeps one entry per method and URL, moved to the top', async () => {
+    const { send, history, workspaceId } = await setup()
+    await send({ url: '{{BASE}}/echo?a' })
+    const { id } = history.list(workspaceId)[0]!
+    await send({ url: '{{BASE}}/echo?b' })
+    await send({ url: '{{BASE}}/echo?a', testScript: '// changed' })
+    await send({ url: '{{BASE}}/echo?a', method: 'POST' })
+
+    const list = history.list(workspaceId)
+    expect(list.map((e) => `${e.method} ${e.url.slice(-1)}`)).toEqual(['POST a', 'GET a', 'GET b'])
+    expect(list[1]!.id).toBe(id)
+    expect((await history.get(id)).draft.testScript).toBe('// changed')
+  })
+
+  it('hides and removes repeats left by earlier versions', async () => {
+    const { history, workspaceId } = await setup()
+    const insert = db.prepare(
+      `INSERT INTO request_history (id, workspace_id, method, url, data) VALUES (?, ?, 'GET', 'u', '{}')`
+    )
+    insert.run('old', workspaceId)
+    insert.run('new', workspaceId)
+    expect(history.list(workspaceId).map((e) => e.id)).toEqual(['new'])
+    history.remove('new')
+    expect(history.list(workspaceId)).toEqual([])
   })
 })

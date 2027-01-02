@@ -10,6 +10,7 @@ const PRE_REQUEST_HINT = "// pm.request.headers.set('X-Request-Time', Date.now()
 const TEST_HINT = "// pm.test('status is 200', () => pm.expect(pm.response.code).to.equal(200))"
 
 export function RequestTabs() {
+  const tabId = useRequestStore((s) => s.id)
   const draft = useRequestStore((s) => s.draft)
   const update = useRequestStore((s) => s.update)
   const setParams = useRequestStore((s) => s.setParams)
@@ -41,7 +42,8 @@ export function RequestTabs() {
         ))}
       </TabsList>
 
-      <div className="min-h-0 flex-1 overflow-auto p-3">
+      {/* Remounted per open request, so undo history and reveals never cross between them. */}
+      <div key={tabId} className="min-h-0 flex-1 overflow-auto p-3">
         <TabsContent value="params">
           <KeyValueEditor noun="parameter" rows={draft.params} onChange={setParams} />
         </TabsContent>

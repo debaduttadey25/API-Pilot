@@ -99,6 +99,9 @@ function NameForm({ modal }: { modal: Extract<Modal, { type: 'name' }> }) {
   )
 }
 
+/** Stands for a collection that does not exist yet; real keys contain a slash. */
+const NEW = 'new'
+
 /** Picks where a request lives: for the first save, or when moving it. */
 function LocationForm({ requestId }: { requestId?: string }) {
   const library = useLibraryStore((s) => s.library)!
@@ -114,6 +117,7 @@ function LocationForm({ requestId }: { requestId?: string }) {
 
   const location = options.find((o) => key(o) === chosen)
   const saving = requestId === undefined
+  const choices = options.map((o) => [key(o), o.label] as const)
 
   return (
     <Frame
@@ -131,9 +135,10 @@ function LocationForm({ requestId }: { requestId?: string }) {
           label="Destination"
           value={chosen}
           onChange={setChosen}
-          options={options.map((o) => [key(o), o.label] as const)}
+          options={saving ? [...choices, [NEW, 'New collection…'] as const] : choices}
         />
-      ) : (
+      ) : null}
+      {!location && (
         <TextField label="New collection name" value={newCollection} onChange={setNewCollection} />
       )}
     </Frame>

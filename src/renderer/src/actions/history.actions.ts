@@ -1,9 +1,9 @@
+import { sameRequest } from '@/lib/tabs'
 import { unwrap } from '@/services/library.service'
 import { useHistoryStore } from '@/stores/history.store'
 import { useLibraryStore } from '@/stores/library.store'
 import { useModalStore } from '@/stores/modal.store'
-import { useRequestStore } from '@/stores/request.store'
-import { guardUnsaved } from './library.actions'
+import { allTabs, useRequestStore } from '@/stores/request.store'
 
 const api = () => window.apiPilot.history
 const workspaceId = () => useLibraryStore.getState().library!.workspaceId
@@ -11,27 +11,33 @@ const fail = (error: unknown): void =>
   useModalStore.getState().open({ type: 'error', message: (error as Error).message })
 
 /**
- * Loads an old request as an unsaved draft, so saving never overwrites a saved request with
- * an older version by accident.
+ * Shows an old request. A tab that already holds it is switched to; otherwise it opens as an
+ * unsaved draft, so saving never overwrites a saved request with an older version by accident.
  */
-function load(id: string, then?: () => void): void {
-  guardUnsaved(() => {
-    void (async () => {
-      try {
-        const { draft } = await unwrap(api().get(id))
-        useRequestStore.getState().replace(draft, null, { clean: true })
-        then?.()
-      } catch (error) {
-        fail(error)
-      }
-    })()
-  })
+async function show(id: string, exactly: boolean): Promise<void> {
+  const { draft } = await unwrap(api().get(id))
+  const state = useRequestStore.getState()
+  const mine = allTabs(state).filter((t) => t.workspaceId === state.workspaceId)
+  const tab =
+    mine.find((t) => sameRequest(t.draft, draft)) ??
+    // The tab opened from this entry counts even after editing, unless it is to be run.
+    (exactly ? undefined : mine.find((t) => t.historyId === id))
+  if (tab) state.activate(tab.id)
+  else state.open(draft, null, { clean: true, historyId: id })
 }
 
-export const openHistory = (id: string): void => load(id)
+export const openHistory = (id: string): void => void show(id, false).catch(fail)
 
 export const rerunHistory = (id: string): void =>
-  load(id, () => void useRequestStore.getState().send())
+  void show(id, true)
+    .then(() => useRequestStore.getState().send())
+    .catch(fail)
+
+/** Opens the entry in a tab and asks which collection to save it in. */
+export const saveHistory = (id: string): void =>
+  void show(id, true)
+    .then(() => useModalStore.getState().open({ type: 'save' }))
+    .catch(fail)
 
 async function change(task: () => Promise<unknown>): Promise<void> {
   try {
